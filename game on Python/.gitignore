@@ -1,0 +1,10 @@
+# ПЗУ игры и всё, что из них получается на месте
+ROM/*
+!ROM/.gitkeep
+build/roms/*
+!build/roms/.gitkeep
+build/program_68k.bin
+build/rom_manifest.json
+build/settings.json
+cache/
+__pycache__/
