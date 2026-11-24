@@ -1,0 +1,7 @@
+/build/
+/dist/
+/ROM/
+/third_party/metalslug/
+__pycache__/
+*.pyc
+/tests/qemu/managed_components/

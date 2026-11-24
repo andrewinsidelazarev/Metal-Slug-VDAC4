@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+set(VDAC4_SDK "E:/zx/Tang Nano 20k VDAC/VDAC4/ESP32 S3 Zero N8R8/Firmware" CACHE PATH "VDAC4 SDK")
+set(EXTRA_COMPONENT_DIRS "${VDAC4_SDK}/components/elf_loader" "${VDAC4_SDK}/components/cmake_utilities")
+set(COMPONENTS main elf_loader cmake_utilities lwip)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(msmem)
+include(elf_loader)
+project_elf(msmem)

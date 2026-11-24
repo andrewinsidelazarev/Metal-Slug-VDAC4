@@ -1,0 +1,35 @@
+diff --git a/include/neogeorecomp/bus.h b/include/neogeorecomp/bus.h
+index 5b7cb2d..c8bf61b 100644
+--- a/include/neogeorecomp/bus.h
++++ b/include/neogeorecomp/bus.h
+@@ -38,7 +38,11 @@ static inline uint16_t ng_r16(uint32_t a) {
+     return ng_r16_slow(a);
+ }
+ static inline uint32_t ng_r32(uint32_t a) {
+-    return ((uint32_t)ng_r16(a) << 16) | ng_r16(a + 2);
++    /* VDAC4: C does not order operands of |. Preserve 68000 bus order
++     * explicitly; changing code grouping can change the compiler's choice. */
++    uint32_t hi = ng_r16(a);
++    uint32_t lo = ng_r16(a + 2);
++    return (hi << 16) | lo;
+ }
+ static inline void ng_w8(uint32_t a, uint8_t v) {
+     a &= 0xFFFFFF;
+diff --git a/include/neogeorecomp/cpu.h b/include/neogeorecomp/cpu.h
+index feeaf77..02cd404 100644
+--- a/include/neogeorecomp/cpu.h
++++ b/include/neogeorecomp/cpu.h
+@@ -39,7 +39,13 @@ extern uint64_t ng_icount;      /* instructions executed natively (for --verify)
+ 
+ /* Opens every recompiled instruction: its base cycle cost, and a count
+  * the verifier uses to replay the same number of instructions. */
++#ifdef NG_TARGET
++/* VDAC4: instruction counting belongs to the host differential verifier.
++ * Retain exact 68000 cycle accounting on ESP, without a 64-bit count per op. */
++#define NG_INSN(cyc) (ng_cycles += (cyc))
++#else
+ #define NG_INSN(cyc) (ng_cycles += (cyc), ng_icount++)
++#endif
+ 
+ #define CPU ng_cpu
+ 

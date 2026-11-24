@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.21)
+project(object_state_reference C CXX)
+get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+set(NG "${ROOT}/third_party/metalslug/neogeorecomp")
+add_executable(object_state_test ../object_state_test.cpp "${ROOT}/target/esp/main/object_state.c" "${REFERENCE_SOURCE}")
+target_include_directories(object_state_test PRIVATE "${ROOT}/include" "${NG}/include" "${NG}/src")
+target_compile_features(object_state_test PRIVATE cxx_std_17)
