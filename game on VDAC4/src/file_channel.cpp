@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 #include "file_channel.h"
 #include <cstring>
+#ifndef MS_LINK_TRACE
+#define MS_LINK_TRACE 0
+#endif
 namespace mslug {
 static unsigned u16(const uint8_t* p) { return p[0] | unsigned(p[1]) << 8; }
 static void w16(uint8_t* p, unsigned n) { p[0] = n; p[1] = n >> 8; }
@@ -66,6 +69,10 @@ bool FileChannel::direct(uint32_t offset, uint8_t* out, unsigned bytes) {
         uint32_t began=core_->millis();read_wait_ms_.fetch_add(began-queued);
         ok = transfer(offset, destination, part);
         read_ms_.fetch_add(core_->millis()-began);read_calls_.fetch_add(1);read_bytes_.fetch_add(part);
+#if MS_LINK_TRACE
+        // E4 for the link trace: start, ms, bytes, DAT offset (the sound region tells music/effects).
+        core_->log("MS LT R %u %u %u %08X", unsigned(began), unsigned(core_->millis()-began), part, unsigned(offset));
+#endif
         core_->mutex_unlock(serial_);
         bytes -= part; offset += part; destination += part;
     }

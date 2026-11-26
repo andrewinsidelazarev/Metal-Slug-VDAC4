@@ -4,6 +4,7 @@
 функций в общую таблицу ms_funcs) и локальная часть среды cpp/ms_rt.cpp.
 Всё остальное модуль берёт у приложения через RtApi (cpp/ms_rt.h).
 """
+import base64
 import concurrent.futures
 import hashlib
 import os
@@ -118,10 +119,20 @@ def main():
     code_ram = 0
     if modules > MODULES:
         code_ram = (text_bytes(OUT / f'MSCODE{MODULES}.ELF') + 64 + 255) & ~255
-    lines = [l for l in new.split('\n') if not l.startswith(('#define MS_CODE_RAM_MODULE', '#define MS_CODE_RAM_BYTES'))]
+    # Имя модуля в кэше ESP — по его байтам, как у главного ELF (build_launcher.py): прошивка 0.1.171+ берёт копию
+    # с флешки USB, если совпали длина и «время» не меньше, а модуль после перевода бывает той же длины с другим
+    # содержимым (k18: MSCODE1/2) — старая копия давала «CODE TABLE HOLE». На карте файлы остаются MSCODEn.ELF.
+    names = []
+    for m in range(modules):
+        digest = hashlib.sha256((OUT / f'MSCODE{m}.ELF').read_bytes()).digest()
+        names.append(f'M{m}' + base64.b32encode(digest[:5]).decode('ascii')[:6] + '.ELF')
+    lines = [l for l in new.split('\n') if not l.startswith(('#define MS_CODE_RAM_MODULE', '#define MS_CODE_RAM_BYTES',
+                                                          '// имена модулей в кэше ESP', '#define MS_MODULE_CACHE_NAMES'))]
     while lines and not lines[-1]:
         lines.pop()
-    lines += [f'#define MS_CODE_RAM_MODULE {MODULES}', f'#define MS_CODE_RAM_BYTES {code_ram}u', '']
+    lines += [f'#define MS_CODE_RAM_MODULE {MODULES}', f'#define MS_CODE_RAM_BYTES {code_ram}u',
+              '// имена модулей в кэше ESP по номеру модуля (по их байтам)',
+              '#define MS_MODULE_CACHE_NAMES ' + ','.join(f'"{n}"' for n in names), '']
     new = '\n'.join(lines)
     if new != text:
         header.write_text(new, encoding='utf-8')

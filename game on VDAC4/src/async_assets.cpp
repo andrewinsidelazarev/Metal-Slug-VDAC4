@@ -10,7 +10,7 @@ AsyncAssets::AsyncAssets(uint8_t* storage, unsigned blocks, uint32_t file_bytes,
       read_ahead_(read_ahead>=1&&read_ahead<=16?read_ahead:1),size_(file_bytes),lock_(lock), reader_(reader) {
     if (!storage_ || !lock_.lock || !lock_.unlock || !reader_.read_at) count_ = 0;
     if(count_){
-        burst_=static_cast<uint8_t*>(std::malloc(read_ahead_*block_bytes));
+        burst_=static_cast<uint8_t*>(std::malloc((read_ahead_>queued_burst?read_ahead_:queued_burst)*block_bytes));
         if(!burst_)count_=0;
     }
 }
@@ -124,12 +124,12 @@ bool AsyncAssets::worker_step(uint8_t minimum_priority) {
         if (slot == count_) return false;
         unsigned wanted=blocks_[slot].key;
         unsigned first=wanted;bool ahead=blocks_[slot].priority>=254;
-        unsigned limit=read_ahead_;
+        const unsigned limit=read_ahead_,queued_limit=limit>queued_burst?limit:queued_burst;
         offset=first*block_bytes;
         // Reserve the requested destination first. Ready/pinned bytes are never
         // modified while consumers may hold a view, including during this read.
         blocks_[slot].state=State::reading;selected[used]=slot;keys[used++]=wanted;
-        for(unsigned key=first+1;key<first+limit&&uint64_t(key)*block_bytes<size_;++key) {
+        for(unsigned key=first+1;key<first+queued_limit&&uint64_t(key)*block_bytes<size_;++key) {
             unsigned candidate=count_;bool exists=false;
             for(unsigned i=0;i<count_;++i) {
                 auto& b=blocks_[i];
@@ -140,7 +140,7 @@ bool AsyncAssets::worker_step(uint8_t minimum_priority) {
             // Stop before cached or in-flight bytes. A forward burst never
             // rereads a ready block, nor fetches discarded bytes before demand.
             if(exists&&candidate==count_)break;
-            if(!exists&&!ahead)break;
+            if(!exists&&(!ahead||key>=first+limit))break;
             if(!exists)for(unsigned i=0;i<count_;++i) {
                 const auto& b=blocks_[i];if(b.pins||b.state==State::reading||b.state==State::queued)continue;
                 if(candidate==count_||b.state==State::empty||(blocks_[candidate].state!=State::empty&&int32_t(b.age-blocks_[candidate].age)<0))candidate=i;

@@ -6,6 +6,13 @@
 #ifndef MS_DMA_LRU
 #define MS_DMA_LRU 1
 #endif
+// 0: a packed stream (bank, split bank, strip) goes straight to E6, which reads the missing 4 KiB lines of its
+// Evo page from SD itself, so banks queued together share one exchange. 1: warm the whole 16 KiB page in an
+// exchange of its own first (before k17b). Board k16a: an exchange ~9 ms + ~2 ms per bank, a warm ~13 ms, and
+// only 1.45 banks per exchange because a bank waiting for its warm cannot join a batch.
+#ifndef MS_PACKED_WARM
+#define MS_PACKED_WARM 0
+#endif
 // Lookahead of a snapshot that will be shown (captured): banks it may replace (not shown for this many
 // generations) and how many such loads may wait at once. 16/16 (C2AEA1C9) loaded more and was no faster
 // at the mission 1 boss than 120/8 in the emulator, 2026-11-24.
@@ -423,7 +430,7 @@ bool ObjectDma::needs_warm(const Entry& entry)const{
     if(!io_.warm||entry.warmed>=entry.done+bytes)return false;
     if(!entry.raw&&!entry.done&&bytes==entry.pages*512u&&io_.packed_warm_page){
         const uint32_t page=io_.packed_warm_page(io_.context,entry.file,bytes);
-        if(page)return !recently_read(page);
+        if(page)return MS_PACKED_WARM&&!recently_read(page);
     }
     return bytes>=16384;
 }
@@ -435,13 +442,16 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
     if(!started_)return false;
     unsigned slot=slots,n=0,warmed=0;uint32_t file=0,ramg=0;bool warm=false,packed_page=false,raw=false;
     unsigned batch[batch_limit],count=0,batch_bytes[batch_limit];uint32_t batch_files[batch_limit],batch_ramgs[batch_limit];
-    {Lock lock(io_);if(busy_)return false;
+    bool traced_current=false;
+    {Lock lock(io_);if(busy_){idle_reason_='b';return false;}
+        bool warm_gated=false,speculation_gated=false;
         for(unsigned i=0;i<active_end_;++i){
             const auto& entry=entries_[i];
             const bool current=entry.used==epoch_;
-            if(entry.state!=1||(!allow_warm&&needs_warm(entry)))continue;
+            if(entry.state!=1)continue;
+            if(!allow_warm&&needs_warm(entry)){warm_gated=true;continue;}
             if(entry.speculative&&!current){
-                if(!allow_speculation)continue;
+                if(!allow_speculation){speculation_gated=true;continue;}
                 if(pace_transition&&entry.raw&&entry.retention==Retention::transition&&
                    last_background_generation_==generation_)continue;
             }
@@ -452,8 +462,12 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
             if(entry.priority>selected.priority||
                (entry.priority==selected.priority&&int32_t(entry.order-selected.order)<0))slot=i;
         }
-        if(slot==slots)return false;
-        auto& e=entries_[slot];e.state=2;busy_=true;n=copy_bytes(e);
+        if(slot==slots){
+            idle_reason_=warm_gated?'w':speculation_gated?'s':allocation_blocked_?'R':'n';
+            return false;
+        }
+        idle_reason_=0;
+        auto& e=entries_[slot];e.state=2;busy_=true;n=copy_bytes(e);traced_current=e.used==epoch_;
         file=e.file+e.done;ramg=e.page*512+e.done;
         raw=e.raw;
         warm=needs_warm(e);
@@ -480,7 +494,8 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
         if(!warm&&batchable(e,n)){
             const bool current=e.used==epoch_;
             batch[0]=slot;batch_files[0]=file;batch_ramgs[0]=ramg;batch_bytes[0]=n;count=1;
-            while(count<batch_limit){
+            const unsigned limit=current?batch_limit:ahead_batch_limit;
+            while(count<limit){
                 unsigned best=slots;
                 for(unsigned i=0;i<active_end_;++i){
                     const auto& entry=entries_[i];
@@ -497,9 +512,11 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
             if(count==1)count=0;
         }
     }
+    const uint32_t traced_from=io_.trace?io_.millis(io_.context):0;
     if(count){
         unsigned done=0;
         const bool okay=io_.copy_batch(io_.context,batch_files,batch_ramgs,batch_bytes,count,done);
+        if(io_.trace)io_.trace(io_.context,'G',count,traced_current,traced_from,io_.millis(io_.context)-traced_from);
         Lock lock(io_);busy_=false;
         for(unsigned k=0;k<count;++k){
             auto& e=entries_[batch[k]];const unsigned bytes=batch_bytes[k];
@@ -516,6 +533,7 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
     // No cache lock is held while FileChannel waits for the Evo reply.
     const auto copy=raw?io_.copy_raw:io_.copy;
     bool okay=warm?io_.warm(io_.context,file):copy(io_.context,file,ramg,n);
+    if(io_.trace)io_.trace(io_.context,warm?'W':'g',1,traced_current,traced_from,io_.millis(io_.context)-traced_from);
     {Lock lock(io_);auto& e=entries_[slot];busy_=false;
         if(okay&&warm){
             e.warmed=uint16_t(warmed);e.state=1;

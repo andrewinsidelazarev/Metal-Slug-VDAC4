@@ -3,6 +3,19 @@
 #include "object_canvas.h"
 #include "hq_color.h"
 #include <cstring>
+// Замер стадий prepare() для эмулятора (idf.py -D MS_PREP_PROF=1, отдельная папка сборки): такты спрайтов,
+// отсечения, сборки списка и прочего; game.cpp пишет их строкой «MS PREP» раз в окно.
+#ifdef MS_PREP_PROF
+uint32_t ms_prep_prof[32];
+static inline uint32_t prep_cycles(){uint32_t c;asm volatile("rsr %0, ccount":"=a"(c));return c;}
+#define PREP_MARK(name) const uint32_t name=prep_cycles()
+#define PREP_ADD(slot,since) (ms_prep_prof[slot]+=prep_cycles()-(since))
+#define PREP_COUNT(slot,n) (ms_prep_prof[slot]+=(n))
+#else
+#define PREP_MARK(name)
+#define PREP_ADD(slot,since) ((void)0)
+#define PREP_COUNT(slot,n) ((void)0)
+#endif
 namespace mslug {
 namespace {
 // A background column the game has already placed this far beyond a screen edge is queued ahead:
@@ -63,10 +76,13 @@ unsigned reverse16(unsigned bits){
 }
 ObjectReady ObjectVideo::bank(const ObjectAssets::Range& range,ObjectVideoIo io,uint32_t& texture){
     const uint32_t sector=range.file>>9;
-    auto& bank=banks_[(sector^(sector>>6)^(sector>>12))&31];
+    auto& bank=banks_[(sector^(sector>>6)^(sector>>12))&(bank_slots-1)];
+    PREP_COUNT(19,1);
     if(bank.file==range.file&&bank.bytes==range.bytes){texture=bank.texture;return bank.ready;}
     texture=no_address;
+    PREP_MARK(t_src);
     const auto ready=io.source(io.context,range.file,range.bytes,&texture);
+    PREP_ADD(18,t_src);PREP_COUNT(17,1);
     bank={range.file,texture,range.bytes,ready};
     return ready;
 }
@@ -147,6 +163,13 @@ ObjectReady ObjectVideo::resolve_hq(const ObjectScene& scene,ObjectVideoIo io){
     }
     return pending_?ObjectReady::pending:ObjectReady::ready;
 }
+const ObjectAssets::Source* ObjectVideo::column_source(const ObjectSprite& s,const ObjectAssets& assets){
+    if(s.column>=381)return assets.find(s.key);
+    auto& c=column_sources_[s.column];
+    if(c.assets==&assets&&c.generation==assets.generation()&&!std::memcmp(c.key,s.key,sizeof c.key))return c.source;
+    c.source=assets.find(s.key);std::memcpy(c.key,s.key,sizeof c.key);c.assets=&assets;c.generation=assets.generation();
+    return c.source;
+}
 bool ObjectVideo::rect(uint32_t source,unsigned stride,uint32_t palette,int x,int y,int width,int height,int step,
                        const int* solid,bool mirror,const uint8_t* mask_rows,unsigned mask_x,bool solid_cross){
     int a=max(x,8),b=min(x+width,312),t=max(y,0),d=min(y+height,224);
@@ -191,15 +214,18 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
     const auto* entry=!io.hq&&io.columns&&on_screen_x&&on_screen_y?
         find_column(s,scene.animation&7,zoom,*io.columns,recipe):nullptr;
     bool extra_rows=false;
+    PREP_COUNT(29,io.dependencies_only?0:1);
+    PREP_MARK(t_rows);
     if(!entry||!unlimited_front_){
         bool visible=false;
         if(unlimited_front_&&row_cached_&&s.y==row_y_&&s.rows==row_rows_&&s.zoom_y==row_zoom_){
-            visible=row_visible_;extra_rows=row_extra_;
+            visible=row_visible_;extra_rows=row_extra_;PREP_COUNT(25,1);
         }else{
             runs_cached_=false;
             if(unlimited_front_&&s.zoom_y==255&&s.rows<=32&&identity_zoom_){
                 // Identity rows are linear within each visible interval. Build the
                 // exact runs directly; only the line-limited path needs a row map.
+                PREP_COUNT(24,1);
                 runs_cached_=true;row_run_count_=0;needed_rows_=0;
                 for(int origin=int(s.y)-16-512,pass=0;pass<2;++pass,origin+=512){
                     const int top=max(0,origin),end=min(224,origin+int(source_height));
@@ -210,6 +236,7 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
                     needed_rows_|=(~0u>>(31-last))&(~0u<<first);
                 }
             }else if(s.zoom_y==255&&s.rows<=32&&identity_zoom_){
+                PREP_COUNT(22,1);
                 std::memset(rows_,255,sizeof rows_);
                 // The ordinary full-size object is one contiguous source interval,
                 // possibly wrapped by the native 512-line coordinate space.
@@ -217,7 +244,7 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
                     int first=max(origin,0),end=min(origin+int(source_height),224);
                     for(int line=first;line<end;++line)if(++front_[line]<=96){rows_[line]=int16_t(line-origin);visible=true;}
                 }
-            }else for(unsigned line=0;line<224;++line){
+            }else for(unsigned line=(PREP_COUNT(23,1),0u);line<224;++line){
                 unsigned sl=(line+16-s.y)&511;
                 if(sl>=unsigned(min(s.rows,32))*16){rows_[line]=-1;continue;}
                 if(!unlimited_front_&&++front_[line]>96){rows_[line]=-1;continue;}
@@ -226,6 +253,7 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
             }
             if(unlimited_front_){row_cached_=true;row_y_=s.y;row_rows_=s.rows;row_zoom_=s.zoom_y;row_visible_=visible;row_extra_=extra_rows;}
         }
+        PREP_ADD(26,t_rows);
         if(!visible||!on_screen_x)return true;
     }
     if(entry){
@@ -246,7 +274,7 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
         if(texture>=0x300000||range.bytes>0x300000-texture)return fail("OBJECT RAM_G RANGE");
         if(blocked_||(pending_&&!through_)||io.dependencies_only)return true;
         uint32_t palette=0;
-        if(!palettes(scene,recipe.palettes,recipe.count,io,palette))return false;
+        {PREP_MARK(t_pal);const bool got=palettes(scene,recipe.palettes,recipe.count,io,palette);PREP_ADD(12,t_pal);PREP_COUNT(13,1);if(!got)return false;}
         const uint8_t* mask_rows=io.opacity&&!(entry->flags&ZoomColumnCatalog::opaque)?
             io.opacity(io.context,range.file+range.offset,stride,source_height):nullptr;
         auto draw_interval=[&](unsigned top,unsigned end,unsigned subline){
@@ -272,6 +300,7 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
         }
         return true;
     }
+    PREP_MARK(t_runs);
     if(!runs_cached_){
     runs_cached_=true;
     row_run_count_=0;needed_rows_=0;
@@ -287,7 +316,10 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
         at=end;
     }
     }
-    const auto* resource=extra_rows||io.hq?nullptr:assets.find(s.key);
+    PREP_ADD(27,t_runs);
+    PREP_MARK(t_find);
+    const auto* resource=extra_rows||io.hq?nullptr:column_source(s,assets);
+    PREP_ADD(20,t_find);PREP_COUNT(21,1);
     if(!io.hq&&!resource&&!assets.universal())return fail("OBJECT SOURCE NOT PREPARED");
     if(!resource)++universal_;
     if(resource&&(resource->width!=16||resource->height!=source_height))return fail("OBJECT SOURCE GEOMETRY");
@@ -367,8 +399,8 @@ bool ObjectVideo::sprite(const ObjectSprite& s,const ObjectScene& scene,const Ob
                         if(texture>=0x300000||range.bytes>0x300000-texture)return fail("OBJECT RAM_G RANGE");
                         if(blocked_||(pending_&&!through_)||io.dependencies_only){waiting=true;break;}
                         texture+=range.offset;
-                        if(!palettes(scene,resource?s.palettes+palette_first:&direct_palette,palette_count,io,palette))return false;
-                        if(io.opacity&&bw<=16)mask_rows=io.opacity(io.context,resource?piece:range.file+range.offset,bw,bh);
+                        {PREP_MARK(t_pal);const bool got=palettes(scene,resource?s.palettes+palette_first:&direct_palette,palette_count,io,palette);PREP_ADD(12,t_pal);PREP_COUNT(13,1);if(!got)return false;}
+                        if(io.opacity&&bw<=16){PREP_MARK(t_op);mask_rows=io.opacity(io.context,resource?piece:range.file+range.offset,bw,bh);PREP_ADD(14,t_op);PREP_COUNT(15,1);}
                     }
                     resolved=true;
                 }
@@ -599,9 +631,32 @@ ObjectReady ObjectVideo::prepare(const ObjectScene& scene,const ObjectAssets& as
         for(unsigned row=0;row<224;++row){active+=events[row];if(active>96){unlimited_front_=false;break;}}
     }
     if(!unlimited_front_)std::memset(front_,0,sizeof front_);
+    PREP_COUNT(io.dependencies_only?9:10,1);
+    PREP_COUNT(28,!io.dependencies_only&&!unlimited_front_?1:0);
+    PREP_MARK(t_sprites);
+    // Полная подготовка запоминает свои столбцы; заказ банков следующего снимка пропускает неизменённые
+    // (только при снимке без предела 96 спрайтов на строку: там пропуск сбил бы счёт спрайтов по строкам).
+    // Только подготовка без предела по строкам: с ним часть строк спрайта отброшена, и её куски не заказаны.
+    const bool remember=!io.dependencies_only&&!io.hq&&unlimited_front_;
+    if(!io.dependencies_only)seen_epoch_=0;   // до успешного конца этой подготовки старым записям не верим
+    const bool skip=io.skip_unchanged&&io.dependencies_only&&!io.hq&&unlimited_front_&&seen_epoch_;
+    const unsigned phase=scene.animation&7;
+    if(remember&&!++seen_next_)++seen_next_;
+    auto fingerprint=[](const ObjectSprite& s){return s.key[0]^s.key[1]^s.key[2]^s.key[3];};
+    auto inside_x=[](int x,unsigned zoom_x){return x>=8&&x+int(zoom_x)+1<=312;};
     for(unsigned n=0;n<scene.count;++n){const auto& s=scene.sprites[n];
         if(s.zoom_x>15||!s.rows||s.rows>63||s.palette_count>32){fail("OBJECT SPRITE STATE");return ObjectReady::failed;}
-        if(!sprite(s,scene,assets,zoom,io))return over_capacity_?ObjectReady::capacity:ObjectReady::failed;}
+        if(skip&&s.column<381){
+            const auto& seen=seen_[s.column];
+            if(seen.epoch==seen_epoch_&&seen.fingerprint==fingerprint(s)&&seen.y==s.y&&seen.rows==s.rows&&
+               seen.zoom_x==s.zoom_x&&seen.zoom_y==s.zoom_y&&seen.phase==phase&&
+               (seen.x==s.x||(inside_x(seen.x,seen.zoom_x)&&inside_x(s.x,s.zoom_x)))){PREP_COUNT(30,1);continue;}
+        }
+        if(!sprite(s,scene,assets,zoom,io))return over_capacity_?ObjectReady::capacity:ObjectReady::failed;
+        if(remember&&s.column<381)
+            seen_[s.column]={seen_next_,fingerprint(s),s.x,s.y,s.rows,s.zoom_x,s.zoom_y,uint8_t(phase)};
+    }
+    PREP_ADD(io.dependencies_only?1:0,t_sprites);
     if(io.hq){
         fix_count_=0;
         uint64_t covered[28]{};
@@ -678,8 +733,9 @@ ObjectReady ObjectVideo::prepare(const ObjectScene& scene,const ObjectAssets& as
         }
         return pending_?ObjectReady::pending:ObjectReady::ready;
     }
-    if(pending_&&(!through_||blocked_))return ObjectReady::pending;
+    if(pending_&&(!through_||blocked_)){if(remember&&!blocked_)seen_epoch_=seen_next_;return ObjectReady::pending;}
     if(io.dependencies_only)return ObjectReady::ready;
+    PREP_MARK(t_hud);
     uint8_t ids[16];for(unsigned n=0;n<16;++n)ids[n]=uint8_t(n);uint32_t palette;
     if(!palettes(scene,ids,16,io,palette))return ObjectReady::failed;
     if(!hud_valid_||hud_bios_!=(scene.bios_font!=0)||std::memcmp(hud_fix_,scene.fix,sizeof hud_fix_)){
@@ -700,12 +756,18 @@ ObjectReady ObjectVideo::prepare(const ObjectScene& scene,const ObjectAssets& as
     }
     for(unsigned n=0;n<hud_range_count_;++n){const auto& r=hud_ranges_[n];
         if(!rect(hud+r.row*8*320+r.left*8,320,palette,r.left*8,r.row*8,(r.right-r.left)*8,8,1))return ObjectReady::capacity;}
-    cull(true);
+    PREP_ADD(4,t_hud);
+    PREP_COUNT(6,count_);
+    {PREP_MARK(t_cull);cull(true);PREP_ADD(2,t_cull);}
+    PREP_COUNT(7,count_);PREP_COUNT(5,1);PREP_COUNT(8,scene.count);
+    PREP_MARK(t_build);
     if(!build()){
         if(!over_capacity_)return ObjectReady::failed;
         over_capacity_=false;error_="";
         if(!build(true))return over_capacity_?ObjectReady::capacity:ObjectReady::failed;
     }
+    PREP_ADD(3,t_build);
+    if(remember)seen_epoch_=seen_next_;
     return pending_?ObjectReady::pending:ObjectReady::ready;   // pending here: built(), banks still loading
 }
 bool ObjectVideo::draw(FtCommands& commands){

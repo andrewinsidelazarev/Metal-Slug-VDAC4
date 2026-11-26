@@ -6,6 +6,9 @@
 #include "transition_banks.h"
 #include "strip_index.h"
 #include "build_id.h"
+#ifndef MS_LINK_TRACE
+#define MS_LINK_TRACE 0
+#endif
 #include "module_order.h"
 #include "splash.h"
 #include <cstdio>
@@ -308,8 +311,9 @@ void game_task(void*) {
     if(ms_running.load() && code_loaded.load()==code_modules && read_header() && hot_open()) {
         if(!ms_ft_attach()) ms_error("FT812 HANDOVER");
         else if(ms_gpu_prepare()) {
-            const unsigned input_blocks=ms_resident_sfx_bytes?24:128;
-            bool started=ms_assets.start(ms_core,package_bytes,{&ms_file,mslug::FileChannel::read_callback},input_blocks,0,{nullptr,ms_gpu_asset_step,ms_core0_rest_assets});
+            // 32 блока: окно музыки IMA (16, при сдвиге старое и новое вместе — 24) и страницы эффектов.
+            const unsigned input_blocks=ms_resident_sfx_bytes?32:128;
+            bool started=ms_assets.start(ms_core,package_bytes,{&ms_file,mslug::FileChannel::read_callback},input_blocks,0,{nullptr,ms_gpu_asset_step,ms_core0_rest_assets,MS_LINK_TRACE?ms_trace_idle:nullptr,ms_bank_wait_urgent});
             if(!started) ms_error("ASSET WORKER MEMORY");
             else if(ms_logic_prepare()==ZM_OK && ms_game() && ms_running.load()) ms_error("GAME STOPPED");
         }

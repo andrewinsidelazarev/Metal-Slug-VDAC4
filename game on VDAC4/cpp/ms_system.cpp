@@ -22,6 +22,7 @@ constexpr uint32_t SYSTEM_MODE = 0xFD80, MVS_FLAG = 0xFD82, COUNTRY = 0xFD83, GA
 constexpr uint32_t P1 = 0xFD94, P2 = 0xFD9A, STATCURNT = 0xFDAC, STATCHANGE = 0xFDAD;
 constexpr uint32_t USER_REQUEST = 0xFDAE, USER_MODE = 0xFDAF, START_FLAG = 0xFDB4, PLAYER_MOD = 0xFDB6;
 constexpr uint32_t CARD_RESULT = 0xFDC6;
+constexpr uint32_t MISSION_MUSIC = 0x28DF00, MUSIC_MISSION = 0x6ECF;   // таблица музыки миссий, номер миссии
 constexpr uint32_t CONTINUES[2] = {0x81BF, 0x81C0};     // BCD, бесконечные
 constexpr uint8_t CONTINUES_FULL = 0x09;
 constexpr uint32_t CREDITS_LINE_FLAGS = 0x81BE;
@@ -181,6 +182,19 @@ void options_setup(Regs* R, uint32_t base) {
 }  // namespace
 
 // Подмены функций игры (tools/lift_cpp.py: их версия игры — f_X_game).
+
+// Музыка в демонстрации. Музыку миссии игра заказывает только в настоящей игре: $1C44 при USER_MODE 2 ведёт
+// через отсчёт к задаче $7A970, а та — к $4707E (номер из таблицы $28DF00 по номеру миссии в $6ECF, заказ —
+// $2352). В демонстрации (USER_MODE 1) $1C44 выполняется один раз на её заход, но этот путь пропускает. Заказываем
+// ту же музыку тем же входом $2352: он сам проверяет DEMO SOUND. Командой 04 игра глушит звук и в начале,
+// и в конце демонстрации, поэтому музыка звучит ровно в ней (проверено на Python-версии: заказ на кадре 895,
+// музыка с 898, тишина с 3506; следующий заход — снова).
+uint32_t f_001C44(Regs* R, uint32_t b) {
+    if (R->M[USER_MODE] == 1)
+        call_quiet(R, [&] { R->d0 = rw(R, MISSION_MUSIC + 2 * (R->M[MUSIC_MISSION] & 7)); f_002352(R); });
+    return f_001C44_game(R, b);
+}
+
 void f_052050(Regs* R) {
     // строка «CREDITS xx» не нужна: продолжения бесконечные; регистры не меняются
     R->M[CREDITS_LINE_FLAGS] &= uint8_t(~3);

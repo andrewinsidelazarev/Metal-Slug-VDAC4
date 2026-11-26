@@ -5,3 +5,5 @@
 #define MS_MODULE_BOOT_ORDER 0,3,1,2,4
 #define MS_CODE_RAM_MODULE 4
 #define MS_CODE_RAM_BYTES 16128u
+// имена модулей в кэше ESP по номеру модуля (по их байтам)
+#define MS_MODULE_CACHE_NAMES "M0SCWNGV.ELF","M1VXH2IN.ELF","M24K5XKJ.ELF","M3D4JKNU.ELF","M4ILVHFN.ELF"

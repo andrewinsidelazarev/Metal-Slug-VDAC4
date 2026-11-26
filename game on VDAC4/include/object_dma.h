@@ -17,6 +17,10 @@ struct ObjectDmaIo {
     // Up to ObjectDma::batch_limit packed banks in one Evo exchange, in order. done: banks loaded
     // (all of them when it returns true); after a failure the rest are queued again.
     bool (*copy_batch)(void*,const uint32_t* files,const uint32_t* ramgs,const unsigned* bytes,unsigned n,unsigned& done)=nullptr;
+    // Link trace (emulator builds with MS_LINK_TRACE): one call per loader exchange. kind: G batch, g one
+    // E6, W SD warm; n banks; current: for the frame being prepared (else ahead/speculative).
+    uint32_t (*millis)(void*)=nullptr;
+    void (*trace)(void*,char kind,unsigned n,bool current,uint32_t began_ms,uint32_t ms)=nullptr;
 };
 class ObjectDma {
 public:
@@ -54,6 +58,9 @@ public:
     // Reclaim the loader's RAM_G only after its display list has retired.
     bool expand(uint32_t ramg_first);
     bool step(bool allow_warm=true,bool allow_speculation=true,bool pace_transition=false); // one SD page or DMA slice, then recheck audio
+    // Why the last step() found nothing to do: b busy, w only warms (audio short), s only speculation
+    // (audio short), R the frame's allocation is blocked (RAM_G), n nothing queued.
+    char idle_reason()const{return idle_reason_;}
     unsigned transfers()const{if(!started_)return 0;io_.lock(io_.context);unsigned n=transfers_;io_.unlock(io_.context);return n;}
     unsigned transferred_bytes()const{if(!started_)return 0;io_.lock(io_.context);unsigned n=transferred_;io_.unlock(io_.context);return n;}
     unsigned shared_warms()const{io_.lock(io_.context);unsigned n=shared_warms_;io_.unlock(io_.context);return n;}
@@ -66,15 +73,21 @@ public:
 private:
     static constexpr unsigned slots=512,pages=6144,none=65535;
 public:
-    static constexpr unsigned batch_limit=3;
+    static constexpr unsigned batch_limit=5;
+    // Banks loaded ahead share an exchange only up to this many: five background strips with their SD line
+    // fills held the link ~116 ms (emulator k17e) while a frame waited for one bank behind them.
+    static constexpr unsigned ahead_batch_limit=3;
 private:
     enum class Prefetch {none,spare,retain,scene,captured,transition};
     enum class Retention : uint8_t {normal,until_used,transition,scene};
     struct Entry {uint32_t file=0,used=0,visible=0,order=0;uint16_t page=0,pages=0,done=0,warmed=0;uint8_t state=0,priority=0;bool speculative=false,captured_reclaim=false,raw=false;Retention retention=Retention::normal;uint16_t next=none;} entries_[slots];
     static_assert(sizeof(Entry)==32,"DMA descriptors must fit their original memory budget");
     uint16_t owners_[pages]{};
-    uint16_t lookup_[128]{}; // heads of chains of live descriptors
-    static unsigned bucket(uint32_t file){return ((file>>9)^(file>>15)^(file>>22))&127;}
+    // Heads of chains of live descriptors. 512 buckets for up to 512 descriptors: with 128 a boss frame walked
+    // chains of ~4 entries per request, each a D-cache miss in PSRAM (~4K cycles per request in the emulator).
+    static constexpr unsigned buckets=512;
+    uint16_t lookup_[buckets]{};
+    static unsigned bucket(uint32_t file){return ((file>>9)^(file>>15)^(file>>22))&(buckets-1);}
     unsigned find_slot(uint32_t file,unsigned bytes) const;
     unsigned covering_slot(uint32_t file,unsigned bytes) const;
     ObjectDmaIo io_{};uint32_t file_bytes_=0,epoch_=1,generation_=0,retired_=0,order_=0;
@@ -91,6 +104,7 @@ private:
         for(unsigned k=0;k<epoch_count_;++k){const unsigned i=epoch_slots_[k];if(entries_[i].used==epoch_&&f(i))return;}
     }
     unsigned progress_=0;
+    char idle_reason_=0;
 public:
     // Диагностика оборота RAM_G: банков у показанного кадра (сумма/максимум/кадров) и требования
     // кадра по возрасту вытеснения в показанных кадрах: <60, <300, старше, впервые. Сбрасывает.

@@ -25,9 +25,24 @@ set(SOURCES audio_libc.cpp ${OPUS_AUDIO_SOURCES} app.cpp game.cpp board.cpp gpu.
 idf_component_register(SRCS ${SOURCES} INCLUDE_DIRS ${OPUS_AUDIO_INCLUDES} "." "${ROOT}/include" "${ROOT}/third_party/vdac4_sdk" "${ROOT}/third_party/em_inflate" "${ROOT}/third_party/foxen_flac"
     "${ROOT}/cpp" "${ROOT}/build/cpp" "${NG}/include" "${NG}/src" "${GEN}" "${RUNTIME}" "${ROOT}/build/launcher")
 target_compile_definitions(${COMPONENT_LIB} PRIVATE NG_TARGET NDEBUG)
+# Трассировка обмена с Evo для эмулятора: idf.py -D MS_LINK_TRACE=1 в отдельной папке сборки (build/esp-trace).
+if(MS_LINK_TRACE)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MS_LINK_TRACE=1)
+endif()
+# Замер стадий подготовки кадра для эмулятора: idf.py -D MS_PREP_PROF=1 в отдельной папке сборки (build/esp-prof).
+if(MS_PREP_PROF)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MS_PREP_PROF=1)
+endif()
+# Запись кусков графики по кадрам для перепаковки DAT: idf.py -D MS_GFX_RECORD=1 в отдельной папке сборки (build/esp-rec).
+if(MS_GFX_RECORD)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE MS_GFX_RECORD=1)
+endif()
 target_compile_options(${COMPONENT_LIB} PRIVATE -Os -fvisibility=hidden -fno-strict-aliasing -fwrapv -fstack-usage
     -Wno-unused-function -Wno-unused-variable -Wno-format
     $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti;-fno-threadsafe-statics>)
 # Подготовка кадра (ObjectVideo) на CPU1 — горячий цикл по сотням прямоугольников за кадр:
 # с -O2 GCC встраивает мелкие лямбды проверок и вывода слов, которые при -Os вызывались.
 set_source_files_properties("${ROOT}/src/object_video.cpp" PROPERTIES COMPILE_OPTIONS "-O2")
+# Звук (audio.cpp, audio_bank.cpp) — при -Os: код звука вытесняется из общего кэша команд между блоками
+# и подгружается заново, так что размер кода дороже нескольких лишних команд (-O2 давал +25 % промахов кода).
+# Горячие циклы (декодер IMA, фильтры замера громкости) встроены принудительно в самих файлах.

@@ -98,6 +98,8 @@ void ms_set_playing();
 bool ms_gpu_open();
 bool ms_gpu_prepare();
 bool ms_gpu_asset_step(void*);
+void ms_trace_idle(char kind,uint32_t began_ms,uint32_t ms); // MS_LINK_TRACE: простой загрузчика, пока кадр ждёт банки
+bool ms_bank_wait_urgent(); // отрисовка ждёт банки кадра: загрузчик не уступает ядро
 bool ms_ft_attach();
 bool ms_park_canvas();
 bool ms_resume_canvas();

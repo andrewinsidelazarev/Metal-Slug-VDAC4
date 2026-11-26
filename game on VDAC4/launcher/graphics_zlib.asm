@@ -1,10 +1,10 @@
-; E6 [seq, 1-3 x (DAT offset, RAM_G destination | size/256 << 24, stored bytes,
-; stream bytes)]: 14, 26 or 38 bytes, one link turn. HL = length - 12.
+; E6 [seq, 1-5 x (DAT offset, RAM_G destination | size/256 << 24, stored bytes,
+; stream bytes)]: 14, 26, 38, 50 or 62 bytes (one ESP event holds 63). HL = length - 12.
 ; One exchange carries several banks: its fixed cost (three link messages,
 ; the wait behind an idle read-ahead step) is paid once. Streams go in order;
 ; 77 status 0 = all reached RAM_G, else failed status | its index << 4.
 ServePackedBatch:
-        ld b,3
+        ld b,5
 .size:
         dec hl
         dec hl

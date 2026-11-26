@@ -6,6 +6,9 @@
 #include <mutex>
 #include <vector>
 using namespace mslug;
+#ifndef MS_PACKED_WARM
+#define MS_PACKED_WARM 0
+#endif
 #define CHECK(x) do{if(!(x)){std::fprintf(stderr,"Object DMA line %d: %s\n",__LINE__,#x);std::exit(1);}}while(0)
 struct Device {
     std::mutex mutex;std::vector<uint8_t> file=std::vector<uint8_t>(1024*1024),ram=std::vector<uint8_t>(0x300000,0x81);
@@ -285,7 +288,9 @@ int main(){
     CHECK(mixed.prefetch_transition(bytes,bytes));
     CHECK(mixed.request(bytes,bytes,b)==ObjectReady::pending);
     while(mixed.step()){}
-    CHECK(source_pages.warmed==std::vector<uint32_t>({0x60000,bytes,bytes+16384}));
+    // A packed stream is warmed first only with MS_PACKED_WARM (before k17b); now E6 reads its lines itself.
+    CHECK(source_pages.warmed==(MS_PACKED_WARM?std::vector<uint32_t>({0x60000,bytes,bytes+16384}):
+                                               std::vector<uint32_t>({bytes,bytes+16384})));
     CHECK(mixed.resident(bytes,bytes,b)&&!mixed.shared_warms());
     CHECK(!std::memcmp(source_pages.ram.data()+b,source_pages.file.data()+bytes,bytes));
     Device batch;ObjectDma deferred;
@@ -317,11 +322,19 @@ int main(){
     };
     CHECK(shared.start(packed_io,packed.file.size(),0,0x20000,32768));
     for(unsigned file=0;file<0x20000;file+=32768)CHECK(shared.request(file,32768,a)==ObjectReady::pending);
-    // One acknowledged Evo page supplies both banks. A different packed page
-    // still needs one warm, and the raw bank still needs two.
-    CHECK(!shared.step(false));
-    while(shared.step()){}
-    CHECK(shared.shared_warms()==1&&packed.warmed==std::vector<uint32_t>({0x60000,0x64000,98304,114688}));
+    // MS_PACKED_WARM: one acknowledged Evo page supplies both banks. A different packed page still needs one
+    // warm, and the raw bank still needs two. Without it the packed banks go straight to E6 (it reads the
+    // missing lines), even while audio forbids warms; only the raw bank warms its two pages.
+    if(MS_PACKED_WARM){
+        CHECK(!shared.step(false));
+        while(shared.step()){}
+        CHECK(shared.shared_warms()==1&&packed.warmed==std::vector<uint32_t>({0x60000,0x64000,98304,114688}));
+    }else{
+        for(unsigned n=0;n<3;++n)CHECK(shared.step(false));
+        CHECK(!shared.step(false)&&shared.idle_reason()=='w');
+        while(shared.step()){}
+        CHECK(!shared.shared_warms()&&packed.warmed==std::vector<uint32_t>({98304,114688}));
+    }
     CHECK(packed.reads.size()==4);
     for(unsigned file=0;file<0x20000;file+=32768)CHECK(shared.request(file,32768,a)==ObjectReady::ready);
     Device scroll;ObjectDma paced;

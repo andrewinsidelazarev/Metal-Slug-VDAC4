@@ -48,7 +48,10 @@ bool ms_module_open(unsigned i) {
         ms::ms_funcs=table;ms::ms_register_app(table);
         api=ms::ms_rt_api;api.funcs=table;
     }
-    char name[]="MSCODE0.ELF";name[6]=char('0'+i);
+    // Имя в кэше ESP (по байтам модуля, include/module_order.h): загрузчик Z80 шлёт MSCODEn.ELF с карты под ним.
+    static const char* const cache_names[]={MS_MODULE_CACHE_NAMES};
+    static_assert(sizeof cache_names/sizeof cache_names[0]==ms::MS_MODULES,"include/module_order.h: MS_MODULE_CACHE_NAMES is stale");
+    const char* name=cache_names[i];
     const void* module=nullptr;int result=0;
     uint32_t placed=0;
     const int opened=i==MS_CODE_RAM_MODULE?

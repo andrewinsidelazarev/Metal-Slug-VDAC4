@@ -34,11 +34,17 @@ struct ObjectVideoIo {
     // parts from one RAM_G copy of the whole strip; hint() queues a strip just off screen ahead of use.
     const StripIndex* strips=nullptr;
     void (*hint)(void*,uint32_t file,unsigned bytes)=nullptr;
+    // Заказ банков следующего снимка (dependencies_only): столбцы, у которых с последней полной подготовки
+    // не изменилось ничего, что выбирает куски (ключ, y, высота, сжатие, фаза анимации, x или целиком на экране),
+    // пропускаются — их банки уже заказаны. Касается только подсказок загрузчику, не списка кадра.
+    bool skip_unchanged=false;
 };
 // Composes logical objects on SLOT1 using either the original indexed banks
 // or the offline-filtered P8 atlas selected by the DAT header.
 class ObjectVideo {
 public:
+    // Источник спрайта по его столбцу (кэш column_sources_; только поток отрисовки).
+    const ObjectAssets::Source* column_source(const ObjectSprite&,const ObjectAssets&);
     ObjectReady prepare(const ObjectScene&,const ObjectAssets&,const uint8_t* zoom,
                         ObjectVideoIo io,uint32_t hud_surface);
     const ZoomColumnCatalog::Entry* find_column(const ObjectSprite&,unsigned phase,const uint8_t* zoom,
@@ -101,7 +107,16 @@ private:
     uint32_t palette_[256]{};
     ZoomColumnKeys column_keys_;
     struct Bank {uint32_t file,texture;unsigned bytes;ObjectReady ready;};
-    Bank banks_[32]{};
+    static constexpr unsigned bank_slots=64;   // банков за кадр бывает 40-70: при 32 ячейках они вытесняли друг друга
+    Bank banks_[bank_slots]{};
+    // Источник по столбцу спрайта (0..380): тот же ключ в том же столбце от кадра к кадру — тот же источник.
+    // Подряд по столбцам вместо поиска в общем кэше каталога и двоичного поиска по каталогу в PSRAM.
+    struct ColumnSource {uint32_t key[4];const ObjectAssets::Source* source;const ObjectAssets* assets;unsigned generation;};
+    ColumnSource column_sources_[381]{};
+    // Столбцы последней полной подготовки (skip_unchanged); epoch — её номер, отпечаток — XOR слов ключа.
+    struct SeenColumn {uint32_t epoch,fingerprint;int16_t x;uint16_t y;uint8_t rows,zoom_x,zoom_y,phase;};
+    SeenColumn seen_[381]{};
+    uint32_t seen_epoch_=0,seen_next_=0;
     struct PaletteRef {uint32_t at;unsigned count;uint8_t ids[16];};
     PaletteRef palette_refs_[16]{};
     int16_t rows_[224]{};

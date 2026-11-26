@@ -14,11 +14,12 @@ public:
     // The caller serializes any other command FIFO producer through resync.
     // output: RAM_G bytes the stream inflates to (32768, or 8192 for a split bank).
     bool graphics_packed(uint32_t offset,uint32_t ramg,unsigned stored,unsigned stream,unsigned output=32768);
-    // Up to batch_limit packed streams in one E6 exchange (one 43-byte link message at most). The
-    // exchange costs ~7 ms whatever it carries, so banks queued together share it. done = streams
-    // that reached RAM_G, in order (all of them when it returns true).
+    // Up to batch_limit packed streams in one E6 exchange: 2+12*5 = 62 bytes, the largest ESP event is 63
+    // (firmware kMaxEventPayload). The exchange costs ~9 ms on the board and each stream in it ~2 ms, so
+    // banks queued together share it. done = streams that reached RAM_G, in order (all when it returns true).
     struct PackedStream {uint32_t offset,ramg;unsigned stored,stream,output;};
-    static constexpr unsigned batch_limit=3;
+    static constexpr unsigned batch_limit=5;
+    static_assert(2+12*batch_limit<=63,"one E6 request must fit one ESP event (63 bytes)");
     bool graphics_batch(const PackedStream* streams,unsigned count,unsigned& done);
     bool warm_graphics(uint32_t offset);
     // Configure before starting the graphics worker. The renderer holds the

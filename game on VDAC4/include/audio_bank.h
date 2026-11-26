@@ -71,6 +71,21 @@ private:
         bool active=false;
     };
     struct EffectBlock {uint32_t offset=UINT32_MAX;int16_t samples[2048];};
+    // Потоковое IMA: голос хранит 1 КиБ сжатого блока и состояние декодера, а кадры
+    // раскодируются по месту смешения (до block) в общий малый буфер. Раскодированный
+    // блок целиком (4–8 КиБ на голос) вытеснялся из кэша данных логикой и отрисовкой
+    // между вызовами смешения и читался заново из PSRAM.
+    struct ImaCursor {
+        int32_t sample[2],index[2];
+        uint16_t frame;              // следующий кадр блока (0 — кадр заголовка)
+        uint8_t pending_at,pending_count;
+        int16_t pending[16];         // недобранные кадры текущей группы из 8 кадров
+    };
+    struct ImaBlock {uint32_t offset=UINT32_MAX;ImaCursor cursor{};alignas(4) uint8_t data[1024];};
+    static bool ima_begin(ImaCursor&,const uint8_t* data,unsigned channels);
+    // До count кадров (по channels отсчётов) в out; меньше — только в конце блока.
+    static unsigned ima_read(ImaCursor&,const uint8_t* data,unsigned channels,int16_t* out,unsigned count);
+    bool ima_skip(ImaCursor&,const uint8_t* data,unsigned channels,unsigned frames);
     // Immutable encoded page (offset in bank), arena position and valid byte count.
     struct CacheEntry {uint32_t offset=0,bytes=0,at=0,filled=0,used=0;uint8_t arena=0;bool valid=false;};
     CacheEntry entries_[cache_entries];
@@ -95,14 +110,18 @@ private:
     int cache_find(uint32_t offset,uint32_t bytes);
     void hint_effect_page(Voice& voice,uint32_t page);
     bool effect_read(Voice& voice,uint32_t offset,void* out,unsigned bytes);
-    bool decode_ima_effect(Voice&,EffectBlock&,uint32_t offset);
+    bool load_ima_effect(Voice&,ImaBlock&,uint32_t offset,unsigned frame);
     uint8_t* header_=nullptr;
     void* owned_flac_=nullptr;
     alignas(4) uint8_t input_[2048]{};
     alignas(4) int32_t decoded_[2048]{};
     alignas(4) int16_t effect_[block*2]{};
-    uint8_t ima_effect_input_[1024];
-    EffectBlock effect_blocks_[8];
+    // Только для Opus-эффектов (8 блоков, 32 КиБ PSRAM): start() выделяет их, если они есть в каталоге.
+    EffectBlock* effect_blocks_=nullptr;
+    ImaBlock ima_blocks_[8];
+    ImaCursor music_cursor_{};
+    unsigned music_block_at_=0;      // начало текущего блока музыки IMA в input_
+    alignas(4) int16_t ima_scratch_[block*2];
     Voice music_,voices_[8];
     AssetReader reader_{};fx_flac_t* decoder_=nullptr;
     OggOpus opus_;

@@ -381,6 +381,24 @@ void yield(void*){Wait wait;ms_assets.wake();ms_core->delay(1);}
 #ifndef MS_GFX_RECORD
 #define MS_GFX_RECORD 0
 #endif
+// Трассировка обмена с Evo (MS_LINK_TRACE=1, только для эмулятора: idf.py -D MS_LINK_TRACE=1 в отдельной папке
+// сборки): каждый обмен загрузчика (MS LT), ожидание банков кадра (MS LF) и простой загрузчика, пока кадр ждёт (MS LI).
+#ifndef MS_LINK_TRACE
+#define MS_LINK_TRACE 0
+#endif
+// Кадр ждёт свои банки: загрузчик тогда не уступает ядро паузой delay(1) (ms_bank_wait_urgent).
+std::atomic<uint32_t> trace_wait_began{0};   // мс+1 начала ожидания банков кадра; 0 — кадр не ждёт
+std::atomic<char> trace_step_reason{0};      // почему загрузчик в последний раз не нашёл работы
+void dma_trace(void*,char kind,unsigned n,bool current,uint32_t began,uint32_t ms){
+    ms_core->log("MS LT %c %u %u %u %u",kind,unsigned(began),unsigned(ms),n,current?1u:0u);
+}
+void trace_wait_begin(){
+    if(!trace_wait_began.load(std::memory_order_relaxed))trace_wait_began.store(ms_core->millis()+1,std::memory_order_relaxed);
+}
+void trace_wait_end(){
+    const uint32_t began=trace_wait_began.exchange(0,std::memory_order_relaxed);
+    if(MS_LINK_TRACE&&began)ms_core->log("MS LF %u %u",unsigned(began-1),unsigned(ms_core->millis()-(began-1)));
+}
 // A background strip the game has placed just off screen: queued like demand but not pinned to the frame.
 void strip_hint(void*,uint32_t file,unsigned bytes){
     if(MS_GFX_RECORD)return;
@@ -803,7 +821,7 @@ void predict(const ObjectScene& scene){
                 continue;
             }
         }
-        const auto* asset=s.assets.find(sprite.key);
+        const auto* asset=s.video.column_source(sprite,s.assets);
         if(!asset&&s.assets.universal()){
             for(unsigned n=0;n<sprite.rows&&n<32&&hints.packet[0]<hint_limit;++n){unsigned word=sprite.tiles[n],attr=word>>16;if(visible&&!(attr&12))continue;
                 unsigned code=((word&65535)|((attr<<12)&0xf0000))&0x1ffff;if(attr&8)code=(code&~7u)|phase;else if(attr&4)code=(code&~3u)|(phase&3);
@@ -1011,7 +1029,9 @@ bool ms_object_open(){
     if(s.hq.fix_objects.count)bytes=ms_hq_layout.fix_at+ms_hq_layout.fix_banks*32768u;
     // Background strips are keyed by their stream offsets after the package.
     if(const auto* strips=ms_strip_index())if(strips->end()>bytes)bytes=strips->end();
-    if(!s.dma.start({nullptr,lock,unlock,direct,wake,warm,packed_warm_page,direct_raw,direct_batch},bytes,loader_end,s.hq.info?hq_palette_at:ms_texture_end,32768)||
+    mslug::ObjectDmaIo dma_io{nullptr,lock,unlock,direct,wake,warm,packed_warm_page,direct_raw,direct_batch};
+    if(MS_LINK_TRACE){dma_io.millis=now;dma_io.trace=dma_trace;}
+    if(!s.dma.start(dma_io,bytes,loader_end,s.hq.info?hq_palette_at:ms_texture_end,32768)||
        !s.commands.start({nullptr,read,write,now,yield,alive})){ms_error("OBJECT GPU START");return false;}
     {
         // Список кадра пишется прямо в неактивный банк RAM_DL: два физических банка по 8 КБ, REG_DLSWAP
@@ -1052,11 +1072,17 @@ bool ms_object_open(){
     ms_core->log("MS OBJECT metadata=%u bytes resident; banks=32768 Evo page=16384; native P8/4444; BL616 matrix/HUD; core0 DMA core1 render",s.assets.metadata_bytes());
     return true;
 }
+bool ms_bank_wait_urgent(){return trace_wait_began.load(std::memory_order_relaxed)!=0;}
+void ms_trace_idle(char kind,uint32_t began,uint32_t ms){
+    if(ms&&trace_wait_began.load(std::memory_order_relaxed))
+        ms_core->log("MS LI %c%c %u %u",kind,trace_step_reason.load(std::memory_order_relaxed),unsigned(began),unsigned(ms));
+}
 bool ms_object_step(){
-    if(!state||!state->started.load(std::memory_order_acquire))return false;
+    if(!state||!state->started.load(std::memory_order_acquire)){trace_step_reason.store('X',std::memory_order_relaxed);return false;}
     // A cold texture must not consume another uninterruptible SD/DMA slice
     // while the audio consumer is refilling its short hardware PCM queue.
-    if(state->submitting.load(std::memory_order_acquire)||!ms_audio_graphics_ready())return false;
+    if(state->submitting.load(std::memory_order_acquire)){trace_step_reason.store('S',std::memory_order_relaxed);return false;}
+    if(!ms_audio_graphics_ready()){trace_step_reason.store('A',std::memory_order_relaxed);return false;}
     if(state->book_job.load(std::memory_order_acquire)==1){
         auto& s=*state;const unsigned in_page=s.book_first_line*4096;
         const unsigned page=(s.book_request&~16383u)+in_page;
@@ -1073,6 +1099,7 @@ bool ms_object_step(){
     if(!state->hq.info)stage_transition(*state);
     const bool pace=state->transition_group>=2;
     const bool stepped=state->dma.step(ms_audio_graphics_ready(80),ms_audio_prefetch_ready(),pace);
+    trace_step_reason.store(stepped?'+':state->dma.idle_reason(),std::memory_order_relaxed);
     if(stepped)ms_render_wake();   // банк мог прийти: отрисовка не ждёт до конца своей паузы
     return stepped;
 }
@@ -1090,6 +1117,7 @@ bool lookahead(const ObjectScene& scene){
     ObjectVideoIo io{&hints,probe,dummy_palette,15u,s.active_columns,
                      s.columns.opacity_count()?opacity:nullptr,true};
     io.strips=ms_strip_index();
+    io.skip_unchanged=true;
     s.video.prepare(scene,s.assets,ms_video_object_zoom(),io,hud_at+s.bank*ObjectHud::bytes);
     if(hints.packet[0]){++s.lookahead_sends;s.lookahead_banks+=hints.packet[0];}
     send_hints(hints,true);
@@ -1215,7 +1243,7 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
             s.pending=true;
         }
         if(!s.pending)s.dma.abandon_frame();
-        else if(!retry_pending){s.wait_started_ms=ms_core->millis();s.wait_io=ms_file.statistics();}
+        else if(!retry_pending){s.wait_started_ms=ms_core->millis();s.wait_io=ms_file.statistics();trace_wait_begin();}
         else log_bank_wait(s);
         return ms_running.load();
     };
@@ -1253,12 +1281,13 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
         if(s.video.built()){
             // Список готов, банки в пути: ждём их, не трогая подготовленное.
             ++s.metrics.misses;s.waited_progress=progress;s.pending=s.held=true;
-            if(!retry_pending){s.wait_started_ms=ms_core->millis();s.wait_io=ms_file.statistics();}else log_bank_wait(s);
+            if(!retry_pending){s.wait_started_ms=ms_core->millis();s.wait_io=ms_file.statistics();trace_wait_begin();}else log_bank_wait(s);
             return ms_running.load();
         }
         return wait_for_sources();
     }
     }
+    trace_wait_end();
     // Bank selection alternates for HQ. A queued swap may still be scanning
     // the previous list, which owns the destination palette. Keep its data and
     // all demand pins intact until REG_DLSWAP reports the change complete.

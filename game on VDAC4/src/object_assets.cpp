@@ -9,6 +9,7 @@ int cmp(const uint32_t* a,const uint32_t* b){for(unsigned n=0;n<4;++n)if(a[n]!=b
 }
 void ObjectAssets::close(){if(io_.deallocate){for(auto*& p:sources_)if(p){io_.deallocate(io_.context,p);p=nullptr;}for(auto*& p:parts_)if(p){io_.deallocate(io_.context,p);p=nullptr;}if(tiles_){io_.deallocate(io_.context,tiles_);tiles_=nullptr;}}count_=part_count_=0;clear_lookup();}
 void ObjectAssets::clear_lookup(){
+    ++generation_;
     for(auto& set:lookup_)set.count=set.next=0;
     lookup_hits_=lookup_searches_=0;
 }

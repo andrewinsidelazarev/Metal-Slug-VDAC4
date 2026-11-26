@@ -26,6 +26,8 @@ public:
     const Source* find(const uint32_t* key)const;
     unsigned lookup_hits()const{return lookup_hits_;}
     unsigned lookup_searches()const{return lookup_searches_;}
+    // Меняется при каждом start()/close(): указатели Source из прежнего каталога недействительны.
+    unsigned generation()const{return generation_;}
     const Part& part(unsigned i)const{return parts_[i/chunk][i%chunk];}
     const Part& font(unsigned bank,unsigned glyph)const{return part(font_[bank]+glyph/64);}
     bool font_empty(unsigned bank,unsigned glyph)const{return (font_empty_[bank*512+glyph/8]>>(glyph&7))&1;}
@@ -52,6 +54,7 @@ private:
     void clear_lookup();
     uint16_t key_ranges_[257]{};
     mutable unsigned lookup_hits_=0,lookup_searches_=0;
+    unsigned generation_=0;
     uint32_t font_variants_[2]{};
     VideoIo io_{};unsigned count_=0,part_count_=0,font_[2]{};uint32_t base_=0,data_at_=0,length_=0,bank_shift_=0;
     const PackedBankIndex* split_=nullptr;

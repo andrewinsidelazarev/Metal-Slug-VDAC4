@@ -25,6 +25,11 @@ public:
     static constexpr unsigned max_blocks = 512;
     static constexpr unsigned frame_slots = 3;
     static constexpr uint8_t stream_priority = 253, demand_priority = 255;
+    // One read takes up to this many consecutive blocks that were requested (queued), e.g. the new 16 KiB of
+    // the music window. Blocks nobody asked for are read ahead only up to read_ahead. On the board an E4 costs
+    // ~24 ms plus ~1.3 ms/KiB (k18 self-test: 12 KiB 37-41 ms, 3 x 4 KiB 87 ms), so 4 KiB reads of IMA music
+    // (43 KB/s) took ~320 ms of every second of the Z80 link.
+    static constexpr unsigned queued_burst = 8;
     AsyncAssets(uint8_t* storage, unsigned blocks, uint32_t file_bytes,
                 AssetLock lock, AssetReader reader,unsigned read_ahead=1);
     ~AsyncAssets();

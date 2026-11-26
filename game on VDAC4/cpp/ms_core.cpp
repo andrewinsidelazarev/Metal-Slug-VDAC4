@@ -22,10 +22,20 @@ namespace {
 constexpr unsigned MAX_OVR = 32;
 Entry ovr[MAX_OVR]; unsigned novr;
 
-// Store immutable table entries, since a new launch can relocate the native modules.
-const TableRef* entry_cache[64]{};
-const TableRef* clean_cache[64]{};
-unsigned cache_slot(uint32_t address){return ((address>>1)^(address>>7))&63;}
+// Cache the immutable table pairs (68000 address -> ms_funcs index), not function pointers, since a new
+// launch can relocate the native modules. 1024/512 slots: with 64 a boss frame kept missing, and each miss
+// was a binary search over ENTRY_TABLE (10859 entries, 87 KB in PSRAM) — 12 % of the logic's D-cache misses.
+constexpr unsigned ENTRY_SLOTS=1024,CLEAN_SLOTS=512;
+constexpr uint32_t EMPTY_SLOT=0xFFFFFFFFu;   // no 68000 address is odd-aligned this high
+TableRef entry_cache[ENTRY_SLOTS];
+TableRef clean_cache[CLEAN_SLOTS];
+bool caches_ready=false;
+void clear_caches(){
+    for(auto& e:entry_cache)e={EMPTY_SLOT,0};
+    for(auto& e:clean_cache)e={EMPTY_SLOT,0};
+    caches_ready=true;
+}
+unsigned cache_slot(uint32_t address,unsigned slots){return ((address>>1)^(address>>11))&(slots-1);}
 const TableRef* lookup(const TableRef* table,unsigned count,uint32_t address) {
     unsigned lo=0,hi=count;
     while(lo<hi){
@@ -35,22 +45,32 @@ const TableRef* lookup(const TableRef* table,unsigned count,uint32_t address) {
     return lo<count&&table[lo].addr==address?table+lo:nullptr;
 }
 EntryFn find_entry(uint32_t t) {
-    auto& entry=entry_cache[cache_slot(t)];
-    if(!entry||entry->addr!=t){
+    if(!caches_ready)clear_caches();
+    auto& entry=entry_cache[cache_slot(t,ENTRY_SLOTS)];
+    if(entry.addr!=t){
         for(unsigned i=0;i<novr;++i)if(ovr[i].addr==t)return ovr[i].fn;
-        entry=lookup(ENTRY_TABLE,ENTRY_COUNT,t);
+        const TableRef* found=lookup(ENTRY_TABLE,ENTRY_COUNT,t);
+        if(!found)return nullptr;
+        entry=*found;
     }
-    return entry?reinterpret_cast<EntryFn>(ms_funcs[entry->id]):nullptr;
+    return reinterpret_cast<EntryFn>(ms_funcs[entry.id]);
 }
 CleanFn find_clean(uint32_t t) {
-    auto& entry=clean_cache[cache_slot(t)];
-    if(!entry||entry->addr!=t)entry=lookup(CLEAN_TABLE,CLEAN_COUNT,t);
-    return entry?reinterpret_cast<CleanFn>(ms_funcs[entry->id]):nullptr;
+    if(!caches_ready)clear_caches();
+    auto& entry=clean_cache[cache_slot(t,CLEAN_SLOTS)];
+    if(entry.addr!=t){
+        const TableRef* found=lookup(CLEAN_TABLE,CLEAN_COUNT,t);
+        if(!found)return nullptr;
+        entry=*found;
+    }
+    return reinterpret_cast<CleanFn>(ms_funcs[entry.id]);
 }
 }  // namespace
 
 void set_override(uint32_t addr, EntryFn fn) {
-    entry_cache[cache_slot(addr)]=nullptr;
+    if(!caches_ready)clear_caches();
+    auto& cached=entry_cache[cache_slot(addr,ENTRY_SLOTS)];
+    if(cached.addr==addr)cached={EMPTY_SLOT,0};
     for (unsigned i = 0; i < novr; ++i) if (ovr[i].addr == addr) { ovr[i].fn = fn; return; }
     if (novr < MAX_OVR) ovr[novr++] = {addr, fn};
 }

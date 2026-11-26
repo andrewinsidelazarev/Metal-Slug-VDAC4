@@ -55,15 +55,19 @@ void Vdac4AssetWorker::run(void* p) {
         if(!worked){
             // Idle: the logic task had this core while we waited. New work found
             // on wake-up starts at once instead of after a 1 ms yield.
+            const uint32_t idle_from=self.core_->millis();
             self.core_->signal_wait(self.signal_,10);
             yielded=self.core_->millis();
+            if(self.work_.idle)self.work_.idle('I',idle_from,yielded-idle_from);
             continue;
         }
         uint32_t now=self.core_->millis();
-        if(now-yielded>=3){
+        if(now-yielded>=3&&self.work_.urgent&&self.work_.urgent())yielded=now;
+        else if(now-yielded>=3){
             self.core_->delay(1);
             yielded=self.core_->millis();
             self.yield_ms_.fetch_add(yielded-now,std::memory_order_relaxed);
+            if(self.work_.idle)self.work_.idle('Y',now,yielded-now);
         }
     }
     self.finished_.store(true, std::memory_order_release);

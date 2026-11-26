@@ -13,10 +13,15 @@ public:
         void* context=nullptr;
         bool (*step)(void*)=nullptr;
         void (*before_work)()=nullptr;
+        // Link trace: every wait of the worker, kind I (nothing to do) or Y (its periodic delay(1)).
+        void (*idle)(char kind,uint32_t began_ms,uint32_t ms)=nullptr;
+        // True while the renderer waits for loads: skip the periodic delay(1). The worker blocks on every
+        // Evo exchange anyway, and each 1 ms yield left the link idle (~11% of a bank wait in the emulator).
+        bool (*urgent)()=nullptr;
     };
     bool start(const zm_core_t* core, uint32_t file_bytes, AssetReader reader,
                unsigned blocks = AsyncAssets::max_blocks, int cpu = 0,
-               BackgroundWork work = {nullptr,nullptr,nullptr});
+               BackgroundWork work = {nullptr,nullptr,nullptr,nullptr,nullptr});
     void wake() {if(core_&&signal_)core_->signal_give(signal_);}
     void stop(); // join before the application/transport is destroyed
     AssetFrame begin_frame() { return cache_ ? cache_->begin_frame() : AssetFrame{}; }

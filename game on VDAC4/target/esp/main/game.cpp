@@ -18,6 +18,9 @@ extern "C" {
 #include "ms_board.h"
 #include "ms_imports.h"
 #include <csetjmp>
+#ifdef MS_PREP_PROF
+extern uint32_t ms_prep_prof[32];   // src/object_video.cpp: такты стадий prepare() (сборка для эмулятора)
+#endif
 int64_t ng_frame_start;
 uint32_t ms_prof[MS_PROF_COUNT];
 namespace {
@@ -65,8 +68,10 @@ unsigned ahead_shown=0,ahead_lost=0; // under plan_mutex: looked-ahead snapshots
 // Display delay: the renderer shows snapshot N when N+1..N+K have arrived (K = 1 or 2 logic frames,
 // ~17 ms each), and queues the banks of every snapshot as soon as it arrives. Each frame is shown whole,
 // K frames later; the loader gets K frames of lead. K = 2 needs the fourth snapshot slot.
+// K = 1: на плате K = 2 проигрывал во всех замерах (поочерёдно по 6 окон в одной игре: k15j 37,3 против 44,7 к/с,
+// k17g 44,9 против 47,9, k19 42,4 против 43,2): лишний проход заказа банков стоит ЦП дороже, чем даёт запас.
 #ifndef MS_DISPLAY_DELAY
-#define MS_DISPLAY_DELAY 2
+#define MS_DISPLAY_DELAY 1
 #endif
 // Snapshots are ~95 KB each (PSRAM). Three: the one shown, the next, the one logic writes. The fourth holds
 // the second waiting snapshot of the two-frame delay; it is added once play has started, only when PSRAM
@@ -668,6 +673,18 @@ bool ms_game() {
             // st: background strips loaded / their RAM_G KiB / hint calls for strips just off screen.
             {unsigned sl,skb,sh;ms_object_strip_stats(sl,skb,sh);
              ms_core->log("MS Z dma%u sp%u fill%u st%u/%uK/%u",io.z_dma-io_previous.z_dma,io.z_space-io_previous.z_space,io.z_fill-io_previous.z_fill,sl,skb,sh);}
+#ifdef MS_PREP_PROF
+            {const unsigned shown=rendered?rendered:1,real=ms_prep_prof[5]?ms_prep_prof[5]:1;
+             ms_core->log("MS PREP Kcyc/shown sprites=%u ahead=%u cull=%u build=%u hud=%u; calls real=%u ahead=%u built=%u spans=%u/%u sprites=%u",
+                 ms_prep_prof[0]/shown/1000,ms_prep_prof[1]/shown/1000,ms_prep_prof[2]/shown/1000,ms_prep_prof[3]/shown/1000,ms_prep_prof[4]/shown/1000,
+                 ms_prep_prof[10],ms_prep_prof[9],ms_prep_prof[5],ms_prep_prof[6]/real,ms_prep_prof[7]/real,ms_prep_prof[8]/real);
+             ms_core->log("MS PREP2 Kcyc/shown palettes=%u/%u opacity=%u/%u find=%u/%u source=%u/%u banks=%u",
+                 ms_prep_prof[12]/shown/1000,ms_prep_prof[13]/shown,ms_prep_prof[14]/shown/1000,ms_prep_prof[15]/shown,
+                 ms_prep_prof[20]/shown/1000,ms_prep_prof[21]/shown,ms_prep_prof[18]/shown/1000,ms_prep_prof[17]/shown,ms_prep_prof[19]/shown);
+             ms_core->log("MS PREP3 limitedPrepares=%u sprites=%u rowsKcyc=%u runsKcyc=%u skippedAhead=%u lineLoop=%u fast=%u cached=%u",
+                 ms_prep_prof[28],ms_prep_prof[29],ms_prep_prof[26]/shown/1000,ms_prep_prof[27]/shown/1000,ms_prep_prof[30],ms_prep_prof[23],ms_prep_prof[24],ms_prep_prof[25]);
+             for(auto& v:ms_prep_prof)v=0;}
+#endif
             if(verbose){
             ms_core->log("MS TICK Kcyc delay1=%u wait1=%u wait5=%u wait10=%u total=%u ms=%u",tick[0],tick[1],tick[2],tick[3],tick[4],tick[5]);
             // Времена в мс: логика и подготовка кадра ESP (среднее*10 и максимум);

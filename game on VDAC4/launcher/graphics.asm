@@ -11,7 +11,7 @@ ServeGraphics:
         or a
         sbc hl,de
         jr z,.raw
-        jp ServePackedBatch     ; HL = length - 12: one to three packed streams
+        jp ServePackedBatch     ; HL = length - 12: one to five packed streams
 .raw:
         ld hl,ProtoBuf
         ld de,GraphicsRequest

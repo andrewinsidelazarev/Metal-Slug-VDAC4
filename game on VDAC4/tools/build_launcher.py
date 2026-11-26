@@ -20,7 +20,12 @@ def main():
     if sorted(map(int,order.split(',')))!=list(range(modules)) or modules not in (4,5):raise ValueError('Invalid code module order')
     sizes=[(ROOT/f'build/esp/MSCODE{i}.ELF').stat().st_size for i in map(int,order.split(','))]
     if sizes!=sorted(sizes,reverse=True):raise ValueError('Code ELFs must load in descending stored size to reuse relocation input memory')
+    found=re.search(r'^#define MS_MODULE_CACHE_NAMES (.+)$',(ROOT/'include/module_order.h').read_text(),re.M)
+    names=re.findall(r'"(M[0-9][A-Z2-7]{6}\.ELF)"',found[1]) if found else []
+    if len(names)!=modules:raise ValueError('include/module_order.h: MS_MODULE_CACHE_NAMES does not match the modules')
     (output/'module_order.inc').write_text(f'CodeModules equ {modules}\nCodeOrder: db '+order+'\n',encoding='ascii')
+    # CodeCacheNames: 6 знаков имени модуля в кэше ESP по его номеру (имя — «M», номер, они, «.ELF»); под #B800.
+    (output/'module_names.inc').write_text('CodeCacheNames:\n'+''.join(f'        db "{n[2:8]}"\n' for n in names),encoding='ascii')
     elf = output / 'msmem.elf'
     if not elf.is_file(): raise RuntimeError('Build target/prepare first')
     stamp = int(hashlib.sha256(elf.read_bytes()).hexdigest()[:8], 16)

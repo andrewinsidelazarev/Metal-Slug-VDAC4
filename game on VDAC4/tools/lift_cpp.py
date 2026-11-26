@@ -36,7 +36,7 @@ PURE = {'addx', 'subx', 'divu', 'divs', 'abcd', 'sbcd', 'nbcd', 'set_ccr', 'asr3
         'sh_lsl', 'sh_lsr', 'sh_asr', 'sh_asl', 'sh_rol', 'sh_ror', 'sh_roxl', 'sh_roxr'}
 # Функции игры, которые подменяет система (python/mslug/system.py -> cpp/ms_system.cpp):
 # своё определение в C++ называется f_X_game.
-HOOKS = {0x052050, 0x099CEE, 0x099FD2, 0x099FF2}
+HOOKS = {0x001C44, 0x052050, 0x099CEE, 0x099FD2, 0x099FF2}
 FILES = 32
 MODULES = 4                      # ELF-модули кода на VDAC4 (по FILES/MODULES файлов)
 APP = -1
@@ -712,14 +712,17 @@ def main():
         else:
             body = (f'static uint32_t ce_{addr:06X}(Regs* R, uint32_t) {{ uint32_t sp0 = R->a7; uint32_t r = {fn}(R, {lit(f.defaults.get("b", addr))}); '
                     f'if (r != NONE) {{ r = jumps(R, r, sp0); if (r != NONE) return r; }} return pop4(R); }}')
-        thunks.append((f'ce_{addr:06X}', thunk_module(f), body, f.cname()))
+        # Последнее — имя, которое переходник действительно зовёт: у подменённой системой функции (HOOKS) это
+        # версия системы f_X, а не f_X_game; её заглушку модуль должен получить, даже если код игры зовёт
+        # эту функцию только по адресу ($1C44).
+        thunks.append((f'ce_{addr:06X}', thunk_module(f), body, fn))
     for addr, fn in sorted(cleanf.items()):
         f = byname[fn]
         if f.kind == 'V':
             body = f'static uint32_t cf_{addr:06X}(Regs* R) {{ {fn}(R); return NONE; }}'
         else:
             body = f'static uint32_t cf_{addr:06X}(Regs* R) {{ return {fn}(R, {lit(f.defaults.get("b", addr))}); }}'
-        thunks.append((f'cf_{addr:06X}', thunk_module(f), body, f.cname()))
+        thunks.append((f'cf_{addr:06X}', thunk_module(f), body, fn))
     ids = {}
 
     for n in sorted(exports, key=lambda n: (owner[n], n)):

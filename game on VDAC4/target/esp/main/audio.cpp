@@ -4,7 +4,12 @@
 #include "port.h"
 #include "audio_bank.h"
 #include "audio_events.h"
+// Замер громкости — четыре двухполюсных фильтра на каждый кадр: собраны с -O2, чтобы zm_level_biquad
+// встроился (при -Os это четыре вызова на кадр), остальной файл — с -Os.
+#pragma GCC push_options
+#pragma GCC optimize("O2")
 #include "zm_level.h"
+#pragma GCC pop_options
 #include <new>
 #include <cstdio>
 #include <cstring>
@@ -49,12 +54,21 @@ uint32_t music_first=0,music_end=0;
 // IMA needs fewer bytes for the same time ahead. Avoid filling half a second
 // of the shared SD budget on a track change when the decoder needs one block.
 unsigned music_blocks=32,music_stride=4;
+bool music_aligned=false;
 unsigned read_calls;
 unsigned wait_ms,max_wait_ms;
 unsigned music_window_updates,music_demand_hits,music_demand_waits;
 std::atomic<unsigned> cached_effect_hints{0};
 constexpr unsigned mix_block=mslug::AudioBank::block;
 constexpr unsigned reserve_frames=8*mix_block;
+// Смешение пачками: задача ждёт, пока в резерве освободится место на burst_blocks блоков (~12 мс), и
+// готовит их подряд, а между пачками спит по idle_sleep_ms. Раньше она просыпалась каждую 1 мс и готовила
+// по одному блоку за пробуждение: код звука каждый раз заново подгружался в общий с логикой кэш команд.
+// Очередь прошивки по-прежнему доливается до queued_limit_ms каждое пробуждение; в резерве остаётся не
+// меньше 8-2 блоков без расхода за сон (pcm_spare >= 3 блоков для ms_audio_prefetch_ready): запас на ожидание
+// чтения звука (на плате до ~40 мс, в эмуляторе на боссе до ~70 мс) почти прежний. Если очередь
+// прошивки мелеет ниже low_queue_ms, блок готовится сразу.
+constexpr unsigned burst_blocks=2,idle_sleep_ms=4,low_queue_ms=40;
 static_assert((reserve_frames&(reserve_frames-1))==0);
 alignas(4) float pcm_reserve[reserve_frames*2];
 // Only the audio task touches these cursors, including inside its read callback.
@@ -95,7 +109,10 @@ void prefetch_music_input(){
     uint32_t file;unsigned bytes;
     if(!bank->music_input_range(file,bytes)){release_music_window();return;}
     constexpr unsigned block_bytes=mslug::AsyncAssets::block_bytes;
-    const uint32_t first=file/block_bytes,end=(file+bytes-1)/block_bytes+1;
+    uint32_t first=file/block_bytes;const uint32_t end=(file+bytes-1)/block_bytes+1;
+    // IMA: окно начинается на границе music_stride блоков DAT (8 по 2 КиБ = страница кэша Evo 16 КиБ) и
+    // сдвигается на неё: новые 16 КиБ — одно чтение E4 ровно одной страницы, без перехода через её границу.
+    if(music_aligned)first&=~(music_stride-1);
     if(music_window.serial&&music_end==end&&first>=music_first&&first-music_first<music_stride)return;
     const auto next=ms_assets.begin_frame();
     if(!next.serial)return;
@@ -194,20 +211,27 @@ void mix(){
         initial=last_music.load();initial_start=last_start.load();if(serial==music_serial.load(std::memory_order_acquire))break;}
     if(initial){int32_t delta=int32_t(driver_clock.load()-initial_start);uint32_t elapsed=delta>0?uint32_t(delta):0;
         ok=bank->play(initial,uint32_t(uint64_t(elapsed)*44100/55555));}
+    bool bursting=false;
     while(ok&&running.load()&&ms_running.load()){
         uint32_t end=head.load(std::memory_order_acquire),at=tail.load(std::memory_order_relaxed);
         while(at!=end&&ok){ok=command(events[at&255]);tail.store(++at,std::memory_order_release);}
         if(ok)prefetch_music_input();
         if(!feed_pcm(false)){ok=false;break;}
         pcm_spare.store(produced-delivered,std::memory_order_release);
+        unsigned queued=0;
         if(measure_queue){
-            const unsigned queued=ms_core->pcm_queued_ms();
+            queued=ms_core->pcm_queued_ms();
             queued_until.store(ms_core->millis()+queued,std::memory_order_release);
             if(primed && queued>=16)ms_core0_rest_audio();
         }else if(primed && produced-delivered>=3*mix_block){
             ms_core0_rest_audio();
         }
-        if(reserve_frames-(produced-delivered)<mix_block){ms_core->delay(1);continue;}
+        const unsigned free_frames=reserve_frames-(produced-delivered);
+        if(free_frames<mix_block){bursting=false;ms_core->delay(measure_queue&&primed?idle_sleep_ms:1);continue;}
+        if(measure_queue&&primed&&!bursting&&free_frames<burst_blocks*mix_block&&queued>=low_queue_ms){
+            ms_core->delay(idle_sleep_ms);continue;
+        }
+        bursting=true;
         float* mixed=pcm_reserve+2*(produced&(reserve_frames-1));
         float gain=(255-attenuation.load(std::memory_order_relaxed))*(1.0f/255);
         // громкость музыки и эффектов с экрана OPTION (0..10)
@@ -229,7 +253,8 @@ void mix(){
         uint32_t now=ms_core->millis();if(int32_t(now-next)>16)++late;if(int32_t(now-next)>100)next=now;
         // The full software queue yields at the top of the loop. While DMA is
         // running low, use this time slice to refill it before other work.
-        if(!measure_queue||(produced-delivered>=reserve_frames-mix_block&&
+        // Once primed, a burst runs to a full reserve without yielding: the top of the loop sleeps then.
+        if(!measure_queue||(!primed&&produced-delivered>=reserve_frames-mix_block&&
                             ms_core->pcm_queued_ms()>=ready_cap_ms))ms_core->delay(1);
         if(++blocks&&ms_core->millis()-window>=5000){
             unsigned queued=0;
@@ -333,8 +358,11 @@ bool ms_audio_open(){
     }
     bank->timing(ms_cycles);
     bank->effect_prefetch(hint_effect);
-    music_blocks=opus?4:ima?8:32;
-    music_stride=opus?1:ima?2:4;
+    // IMA: окно 16 блоков (32 КиБ, ~740 мс музыки), сдвиг на 8 — на плате чтение E4 стоит ~24 мс плюс ~1,3 мс
+    // на КиБ, и при сдвиге на 2 блока (4 КиБ) одна музыка занимала около трети канала Z80.
+    music_blocks=opus?4:ima?16:32;
+    music_stride=opus?1:ima?8:4;
+    music_aligned=ima&&!opus;
     unsigned dma_frames=3840;
     if(ms_core->size>=offsetof(zm_core_t,pcm_low_latency)+sizeof(ms_core->pcm_low_latency)&&ms_core->pcm_low_latency)dma_frames=ms_core->pcm_low_latency(0);
     queued_limit_ms=(dma_frames*1000+44099)/44100+12;

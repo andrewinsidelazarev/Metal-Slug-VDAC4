@@ -107,21 +107,14 @@ NextElf:
 
 
 
-        ; The main ELF has a content-specific cache name. A zero FAT stamp
-        ; denotes an unknown time and permits reusing that exact image.
-        ld a,(AppStarted)
-        or a
-        jr nz,.code_stamp
+        ; The main ELF and the code modules have content-specific cache names
+        ; (CodeCacheName). A zero FAT stamp denotes an unknown time and permits
+        ; reusing that exact image. The build ID as a stamp is not an age: with
+        ; the firmware's USB copy (length same, stamp not older) MSCODE1/2 of
+        ; another build were reused and left a hole in the code table.
         ld hl,0
         ld (Query+5),hl
         ld (Query+7),hl
-        jr .stamp_ready
-.code_stamp:
-        ld hl,MS_APP_BUILD & #FFFF
-        ld (Query+5),hl
-        ld hl,MS_APP_BUILD >> 16
-        ld (Query+7),hl
-.stamp_ready:
         call FastOpen
         jr z,.mapped
         ld hl,MsgReadError
@@ -282,9 +275,9 @@ Uploaded:
         ld hl,CodeOrder
         add hl,de
         ld a,(hl)
+        call CodeCacheName
         add a,'0'
         ld (ElfSpec+7),a
-        ld (Query+15),a
         jp NextElf
 AllUploaded:
         ld a,10
@@ -324,17 +317,43 @@ AllUploaded:
         ld (CodeModule),a
         ; первый модуль — тоже по CodeOrder (порядок по убыванию размера)
         ld a,(CodeOrder)
+        call CodeCacheName
         add a,'0'
         ld (CodeElfName+6),a
         ld hl,CodeElfName
         ld de,ElfSpec+1
         ld bc,12
         ldir
-        ld hl,CodeElfName
-        ld de,Query+9
-        ld bc,12
-        ldir
         jp NextElf
+
+; A = номер модуля (сохраняется). Имя модуля в кэше ESP — «M», номер, 6 знаков по его байтам
+; (build/launcher/module_names.inc, приложение открывает модуль под тем же именем) и «.ELF» —
+; в Query+9. На карте файл остаётся MSCODEn.ELF.
+CodeCacheName:
+        push af
+        ld hl,Query+9
+        ld (hl),'M'
+        inc hl
+        add a,'0'
+        ld (hl),a
+        inc hl
+        sub '0'
+        ld e,a
+        add a,a
+        add a,e
+        add a,a
+        ld e,a
+        ld d,0
+        ex de,hl
+        ld bc,CodeCacheNames
+        add hl,bc
+        ld bc,6
+        ldir
+        ld hl,CodeElfName+7
+        ld bc,5
+        ldir
+        pop af
+        ret
 ModuleLoadFailed:
         ld a,#73
         call Proto_SendEmpty
@@ -1011,6 +1030,7 @@ PutBuf: ds 4+PUT_DATA
 
         INCLUDE "zifi_link.asm"
         INCLUDE "proto.asm"
+        INCLUDE "../build/launcher/module_names.inc"
 CodeEnd:
         ASSERT CodeEnd < #B800
         ; Codex: B800..B9FF — сектор FAT, BA00..BBFF — метки кольца; код их не занимает.

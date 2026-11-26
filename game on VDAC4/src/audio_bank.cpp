@@ -2,6 +2,11 @@
 #include "audio_bank.h"
 #include <cstring>
 #include <cstdlib>
+#if defined(__GNUC__)
+#define MS_HOT_INLINE __attribute__((always_inline)) inline
+#else
+#define MS_HOT_INLINE inline
+#endif
 namespace mslug {
 namespace {
 uint32_t u32(const uint8_t* p){return p[0]|uint32_t(p[1])<<8|uint32_t(p[2])<<16|uint32_t(p[3])<<24;}
@@ -10,7 +15,9 @@ unsigned smaller(unsigned a,unsigned b){return a<b?a:b;}
 constexpr unsigned codec_mask=11,flac_music=1,pcm_effect=2,ima_music=3,opus_music=8,ima_effect=9,opus_effect=10,loop=4;
 bool effect_codec(unsigned codec){return codec==pcm_effect||codec==ima_effect||codec==opus_effect;}
 constexpr unsigned ima_block_bytes=1024;
-constexpr unsigned effect_page_bytes=4096;
+// 8 КиБ: на плате каждое чтение E4 стоит ~24 мс постоянных затрат плюс ~1,3 мс на КиБ, а эффект читается
+// подряд. Страницы выровнены по 8 КиБ внутри раздела AUDIO (он выровнен по 32 КиБ) и не пересекают слот Evo 16 КиБ.
+constexpr unsigned effect_page_bytes=8192;
 constexpr unsigned ima_frames(unsigned channels){return 1+(ima_block_bytes/channels-4)*2;}
 constexpr int ima_steps[]={
     7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,
@@ -33,9 +40,23 @@ struct ImaSteps {
     }
 };
 constexpr ImaSteps ima_transitions{};
+// The same transitions for all 16 codes with the sign folded in: (signed delta << 8) | next index. The decoder
+// of ima_read takes one load per sample and no branch on the sign bit (k21: 8 M instructions/s at the boss).
+struct ImaSigned {
+    int32_t next[89*16]{};
+    constexpr ImaSigned(){
+        for(unsigned index=0;index<89;++index)for(unsigned code=0;code<16;++code){
+            const uint32_t t=ima_transitions.next[index][code&7];
+            const int32_t delta=int32_t(t>>8);
+            next[index*16+code]=int32_t((uint32_t(code&8?-delta:delta)<<8)|(t&255));
+        }
+    }
+};
+constexpr ImaSigned ima_signed{};
 struct ImaChannel {
     int sample,index;
-    int decode(unsigned code){
+    // Встраивается: при -Os иначе это вызов на каждый отсчёт.
+    MS_HOT_INLINE int decode(unsigned code){
         const uint32_t transition=ima_transitions.next[index][code&7];
         const int delta=int(transition>>8);
         index=int(transition&255);
@@ -79,6 +100,74 @@ template<class Sample> bool unpack_ima(const uint8_t* data,unsigned channels,Sam
     }
     return true;
 }
+// Группа g блока IMA — кадры 1+8g..8+8g: у канала ch четыре байта по смещению 4*channels*(g+1)+4*ch,
+// младший полубайт — кадр 2i группы, старший — 2i+1 (тот же порядок, что у unpack_ima).
+// Same arithmetic as ImaChannel::decode: index and code select (delta, next index), clamp to 16 bits.
+// Built with -O2 and per channel count (1 or 2), so table base, bounds and strides stay in registers.
+#pragma GCC push_options
+#pragma GCC optimize("O2")
+template<unsigned Channels> void ima_group(int32_t* sample,int32_t* index,const uint8_t* data,unsigned group,int16_t* out){
+    const int32_t* table=ima_signed.next;
+    for(unsigned ch=0;ch<Channels;++ch){
+        int s=sample[ch];unsigned at=unsigned(index[ch])*16;
+        const uint8_t* p=data+4*Channels*(group+1)+4*ch;
+        int16_t* o=out+ch;
+        for(unsigned i=0;i<4;++i){
+            const unsigned code=p[i];
+            int32_t e=table[at+(code&15)];
+            s+=e>>8;s=s<-32768?-32768:s>32767?32767:s;at=unsigned(e&255)*16;
+            o[0]=int16_t(s);
+            e=table[at+(code>>4)];
+            s+=e>>8;s=s<-32768?-32768:s>32767?32767:s;at=unsigned(e&255)*16;
+            o[Channels]=int16_t(s);
+            o+=2*Channels;
+        }
+        sample[ch]=s;index[ch]=int32_t(at/16);
+    }
+}
+void ima_group(int32_t* sample,int32_t* index,const uint8_t* data,unsigned channels,unsigned group,int16_t* out){
+    if(channels==1)ima_group<1>(sample,index,data,group,out);
+    else ima_group<2>(sample,index,data,group,out);
+}
+#pragma GCC pop_options
+}
+bool AudioBank::ima_begin(ImaCursor& c,const uint8_t* data,unsigned channels){
+    for(unsigned ch=0;ch<channels;++ch){
+        const auto* h=data+4*ch;
+        const int sample=h[0]|(int(h[1])<<8);
+        if(h[2]>88||h[3])return false;
+        c.sample[ch]=sample>=32768?sample-65536:sample;c.index[ch]=h[2];
+    }
+    c.frame=0;c.pending_at=c.pending_count=0;
+    return true;
+}
+unsigned AudioBank::ima_read(ImaCursor& c,const uint8_t* data,unsigned channels,int16_t* out,unsigned count){
+    const unsigned frames=ima_frames(channels);
+    unsigned done=0;
+    if(!c.frame&&count){
+        for(unsigned ch=0;ch<channels;++ch)out[ch]=int16_t(c.sample[ch]);
+        out+=channels;done=1;c.frame=1;
+    }
+    for(;done<count&&c.pending_at<c.pending_count;++done,++c.pending_at,++c.frame,out+=channels)
+        for(unsigned ch=0;ch<channels;++ch)out[ch]=c.pending[c.pending_at*channels+ch];
+    // Кадров в блоке 1+8k: после заголовка и добранной группы c.frame-1 кратно 8.
+    for(;count-done>=8&&c.frame<frames;done+=8,c.frame+=8,out+=8*channels)
+        ima_group(c.sample,c.index,data,channels,(c.frame-1)/8,out);
+    if(done<count&&c.frame<frames){
+        ima_group(c.sample,c.index,data,channels,(c.frame-1)/8,c.pending);
+        c.pending_count=8;c.pending_at=0;
+        for(;done<count;++done,++c.pending_at,++c.frame,out+=channels)
+            for(unsigned ch=0;ch<channels;++ch)out[ch]=c.pending[c.pending_at*channels+ch];
+    }
+    return done;
+}
+bool AudioBank::ima_skip(ImaCursor& c,const uint8_t* data,unsigned channels,unsigned frames){
+    while(frames){
+        const unsigned n=ima_read(c,data,channels,ima_scratch_,smaller(frames,block));
+        if(!n)return fail("IMA SEEK");
+        frames-=n;
+    }
+    return true;
 }
 bool AudioBank::read(uint32_t at,void* data,unsigned n){
     if(at>bytes_||n>bytes_-at)return fail("AUDIO BANK READ");
@@ -95,7 +184,7 @@ void AudioBank::clear_warm(){
     }
     warm_count_=warm_frames_=0;
 }
-AudioBank::~AudioBank(){clear_warm();std::free(header_);std::free(owned_flac_);}
+AudioBank::~AudioBank(){clear_warm();std::free(header_);std::free(owned_flac_);std::free(effect_blocks_);}
 bool AudioBank::start(AssetReader reader,uint32_t offset,uint32_t bytes,void* memory){
     clear_warm();std::free(header_);header_=nullptr;
     std::free(owned_flac_);owned_flac_=nullptr;decoder_=nullptr;
@@ -103,7 +192,8 @@ bool AudioBank::start(AssetReader reader,uint32_t offset,uint32_t bytes,void* me
     reset_effect_cache();
     resident_begin_=resident_end_=0;effect_decoders_=nullptr;
     attack_count_=attack_hits_=0;opus_.close();ima_music_=ima_effects_=opus_music_=opus_started_=false;decode_prof_=effect_prof_={};stop_effects();
-    for(auto& decoded:effect_blocks_)decoded.offset=UINT32_MAX;
+    std::free(effect_blocks_);effect_blocks_=nullptr;
+    for(auto& encoded:ima_blocks_)encoded.offset=UINT32_MAX;
     uint8_t prefix[32]{};
     if(!reader.read_at||bytes<2048||offset>UINT32_MAX-bytes||!read(0,prefix,32))return fail("AUDIO HEADER READ");
     unsigned length=u32(prefix+12);count_=u32(prefix+20);
@@ -146,12 +236,17 @@ bool AudioBank::start(AssetReader reader,uint32_t offset,uint32_t bytes,void* me
         previous=clip.descriptor;
     }
     if(opus_music_&&!opus_.reserve_pcm())return fail("OPUS PCM MEMORY");
+    if(resident_end_>resident_begin_){
+        effect_blocks_=static_cast<EffectBlock*>(std::malloc(8*sizeof(EffectBlock)));
+        if(!effect_blocks_)return fail("OPUS EFFECT MEMORY");
+        for(unsigned i=0;i<8;++i)effect_blocks_[i].offset=UINT32_MAX;
+    }
     if(!flac)return true;
     if(!memory)memory=owned_flac_=std::malloc(decoder_bytes());
     decoder_=memory?fx_flac_init(memory,1024,2):nullptr;return decoder_?true:fail("FLAC DECODER MEMORY");
 }
 unsigned AudioBank::warm_effect(uint32_t descriptor){
-    if(!effect_decoders_||warm_count_==4)return 0;
+    if(!effect_decoders_||!effect_blocks_||warm_count_==4)return 0;
     Clip clip{};
     for(unsigned i=0;i<count_;++i){
         if(u32(header_+64+i*48)==descriptor){std::memcpy(&clip,header_+64+i*48,48);break;}
@@ -220,7 +315,7 @@ void AudioBank::reset_effect_cache(){
     auto add=[&](unsigned arena,unsigned at){
         auto& entry=entries_[cache_slots_++];entry.arena=uint8_t(arena);entry.at=at;
     };
-    // Every encoded effect page is 4096 bytes except the end of the bank.
+    // Every encoded effect page is effect_page_bytes except the end of the bank.
     // Lay out the slots once, and retain partial arenas for a short final page.
     for(unsigned i=0;i<cache_arenas;++i)
         for(unsigned p=0;p<arena_bytes_[i]/effect_page_bytes&&cache_slots_<cache_entries;++p)
@@ -354,31 +449,30 @@ bool AudioBank::effect_read(Voice& v,uint32_t offset,void* out,unsigned n){
     }
     return true;
 }
-bool AudioBank::decode_ima_effect(Voice& voice,EffectBlock& decoded,uint32_t offset){
-    if(decoded.offset==offset)return true;
-    const uint8_t* input=nullptr;
-    const auto& part=voice.clip.parts[voice.part];
-    if(attack_count_&&offset-part.offset<voice.clip.channels*ima_block_bytes){
-        const unsigned block=offset/ima_block_bytes;
-        unsigned lo=0,hi=attack_count_;
-        while(lo<hi){const unsigned mid=(lo+hi)/2;if(attacks_[mid].block<block)lo=mid+1;else hi=mid;}
-        if(lo<attack_count_&&attacks_[lo].block==block){
-            const unsigned unit=attacks_[lo].unit;
-            input=attack_pages_[unit/16]+(unit%16)*ima_block_bytes;
-            ++attack_hits_;
-            hint_effect_page(voice,offset&~(effect_page_bytes-1));
+bool AudioBank::load_ima_effect(Voice& voice,ImaBlock& encoded,uint32_t offset,unsigned frame){
+    const unsigned channels=voice.clip.channels;
+    if(encoded.offset!=offset||encoded.cursor.frame>frame){
+        encoded.offset=UINT32_MAX;
+        const uint8_t* input=nullptr;
+        const auto& part=voice.clip.parts[voice.part];
+        if(attack_count_&&offset-part.offset<channels*ima_block_bytes){
+            const unsigned block=offset/ima_block_bytes;
+            unsigned lo=0,hi=attack_count_;
+            while(lo<hi){const unsigned mid=(lo+hi)/2;if(attacks_[mid].block<block)lo=mid+1;else hi=mid;}
+            if(lo<attack_count_&&attacks_[lo].block==block){
+                const unsigned unit=attacks_[lo].unit;
+                input=attack_pages_[unit/16]+(unit%16)*ima_block_bytes;
+                ++attack_hits_;
+                hint_effect_page(voice,offset&~(effect_page_bytes-1));
+            }
         }
+        if(input)std::memcpy(encoded.data,input,ima_block_bytes);
+        else if(!effect_read(voice,offset,encoded.data,ima_block_bytes))return false;
+        if(!ima_begin(encoded.cursor,encoded.data,channels))return fail("IMA EFFECT BLOCK HEADER");
+        encoded.offset=offset;
+        effect_prof_.frames+=ima_frames(channels);++effect_prof_.blocks;
     }
-    if(!input){
-        if(!effect_read(voice,offset,ima_effect_input_,ima_block_bytes))return false;
-        input=ima_effect_input_;
-    }
-    const uint32_t began=cycles_?cycles_():0;
-    if(!unpack_ima(input,voice.clip.channels,decoded.samples))return fail("IMA EFFECT BLOCK HEADER");
-    if(cycles_)effect_prof_.cycles+=cycles_()-began;
-    effect_prof_.frames+=ima_frames(voice.clip.channels);++effect_prof_.blocks;
-    decoded.offset=offset;
-    return true;
+    return encoded.cursor.frame==frame||ima_skip(encoded.cursor,encoded.data,channels,frame-encoded.cursor.frame);
 }
 void AudioBank::stop_effects(){for(auto& voice:voices_)voice.active=false;}
 void AudioBank::stop_group(uint32_t group){if(group)for(auto& v:voices_)if(v.active&&v.clip.group==group)v.active=false;}
@@ -412,7 +506,7 @@ bool AudioBank::play(uint32_t descriptor,uint32_t skip){
             file_at_=(skip/block_frames)*ima_block_bytes;
             if(!decode())return false;
             pcm_at_=skip%block_frames;
-            return true;
+            return ima_skip(music_cursor_,input_+music_block_at_,clip.channels,pcm_at_);
         }
         // Only the initial handover can request a seek. Consume the same FLAC
         // decoder without sending those past frames to I2S.
@@ -426,7 +520,8 @@ bool AudioBank::play(uint32_t descriptor,uint32_t skip){
         stop_group(clip.group);unsigned slot=0;
         for(unsigned i=0;i<8;++i){if(!voices_[i].active){slot=i;break;}if(voices_[i].age<voices_[slot].age)slot=i;}
         voices_[slot]=Voice{};auto& v=voices_[slot];v.clip=clip;v.part=clip.parts[0].frames?0:1;v.active=true;v.age=++clock_;
-        effect_blocks_[slot].offset=UINT32_MAX;
+        if(effect_blocks_)effect_blocks_[slot].offset=UINT32_MAX;
+        ima_blocks_[slot].offset=UINT32_MAX;
     }
     return true;
 }
@@ -481,7 +576,9 @@ bool AudioBank::decode_ima(){
         if(!read(part.offset+file_at_,input_,input_bytes_))return false;
         file_at_+=input_bytes_;
     }
-    if(!unpack_ima(input_+input_at_,music_.clip.channels,decoded_))return fail("IMA BLOCK HEADER");
+    // Кадры блока раскодирует render() по месту смешения (ima_read).
+    if(!ima_begin(music_cursor_,input_+input_at_,music_.clip.channels))return fail("IMA BLOCK HEADER");
+    music_block_at_=input_at_;
     input_at_+=ima_block_bytes;pcm_at_=0;pcm_count_=ima_frames(music_.clip.channels);
     return true;
 }
@@ -495,6 +592,16 @@ bool AudioBank::render(float* output,unsigned frames,float gain,float effect_gai
         if(pcm_at_==pcm_count_&&!decode())return false;
         unsigned n=smaller(frames-at,smaller(pcm_count_-pcm_at_,music_.clip.parts[music_.part].frames-music_.position));
         unsigned channels=music_.clip.channels;
+        if((music_.clip.flags&codec_mask)==ima_music){
+            const uint32_t began=cycles_?cycles_():0;
+            n=ima_read(music_cursor_,input_+music_block_at_,channels,ima_scratch_,n);
+            if(cycles_)decode_prof_.cycles+=cycles_()-began;
+            if(!n)return fail("IMA MUSIC STREAM");
+            // Тот же отсчёт, что int32 декодера (s*65536), — то же смешение до бита.
+            const float k=gain/2147483648.0f;
+            const int16_t* s=ima_scratch_;
+            for(unsigned i=0;i<n;++i){output[(at+i)*2]+=float(int32_t(s[i*channels])*65536)*k;output[(at+i)*2+1]+=float(int32_t(s[i*channels+channels-1])*65536)*k;}
+        }else
         for(unsigned i=0;i<n;++i){output[(at+i)*2]+=decoded_[(pcm_at_+i)*channels]*(gain/2147483648.0f);output[(at+i)*2+1]+=decoded_[(pcm_at_+i)*channels+channels-1]*(gain/2147483648.0f);}
         at+=n;pcm_at_+=n;music_.position+=n;
     }
@@ -517,7 +624,7 @@ bool AudioBank::render(float* output,unsigned frames,float gain,float effect_gai
                 n=smaller(n,(8192-within)/channels);
                 samples=warm->pages[pos/8192]+within;warm_frames_+=n;
             }else if(codec==opus_effect){
-                if(!effect_decoders_)return fail("SFX BANK NOT RESIDENT");
+                if(!effect_decoders_||!effect_blocks_)return fail("SFX BANK NOT RESIDENT");
                 if(!v.position){
                     if(!effect_decoders_->play(voice,part.offset-resident_begin_,part.bytes,channels))
                         return fail("OPUS EFFECT START");
@@ -535,13 +642,16 @@ bool AudioBank::render(float* output,unsigned frames,float gain,float effect_gai
                 samples=effect_blocks_[voice].samples+v.pcm_at*channels;
                 v.pcm_at+=n;
             }else if(ima){
-                auto& decoded=effect_blocks_[voice];
+                auto& encoded=ima_blocks_[voice];
                 const unsigned frames_per_block=ima_frames(channels);
                 const unsigned within=v.position%frames_per_block;
                 const uint32_t offset=part.offset+v.position/frames_per_block*ima_block_bytes;
-                if(!decode_ima_effect(v,decoded,offset))return false;
-                samples=decoded.samples+within*channels;
+                if(!load_ima_effect(v,encoded,offset,within))return false;
                 n=smaller(n,frames_per_block-within);
+                const uint32_t began=cycles_?cycles_():0;
+                n=ima_read(encoded.cursor,encoded.data,channels,ima_scratch_,n);
+                if(cycles_)effect_prof_.cycles+=cycles_()-began;
+                samples=ima_scratch_;
             }else if(!effect_read(v,part.offset+v.position*channels*2,effect_,n*channels*2))return false;
             for(unsigned i=0;i<n;++i){output[(at+i)*2]+=samples[i*channels]*fx;output[(at+i)*2+1]+=samples[i*channels+channels-1]*fx;}
             at+=n;v.position+=n;
