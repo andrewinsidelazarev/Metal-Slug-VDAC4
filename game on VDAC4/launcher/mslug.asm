@@ -930,6 +930,7 @@ Fail:
         call StopApp
         jr c,StopFailed
 .border:
+        call EspRestart
         call ShowBootError
         call FtScreen_Start
         call FtError
@@ -958,6 +959,97 @@ WaitLong:
         ld a,#E0
         scf
         ret
+
+; Отказ ESP в памяти при запуске: код игры не получил внутреннее ОЗУ («ESP CODE RAM …
+; REFUSED» от приложения) или APP_START ответил «нет памяти». Сброс ZX ESP не
+; перезапускает, и её память остаётся такой, какой её оставило приложение, запущенное
+; до игры. Один раз за запуск загрузчик сам перезапускает ESP (SYS_RESET), ждёт, пока
+; она загрузится (канал SPI поднят и PING получает READY), и начинает запуск заново.
+; Возврат — перезапуска не было: показать ошибку.
+ESP_BOOT_TRIES  equ 100                  ; попыток «канал + PING»: около 30 с
+ESP_BOOT_WAIT   equ 12000                ; опросов READY на попытку, как у FTP, SMB и NTP после их сброса
+EspRestart:
+        ld a,(EspRestarted)
+        or a
+        ret nz
+        ld hl,(BootMessage)
+        ld de,MsgEspMemory
+        or a
+        sbc hl,de
+        jr z,.refused
+        ld hl,AppErrorText
+        ld de,MsgCodeRam
+        ld b,MsgCodeRamEnd-MsgCodeRam
+.compare:
+        ld a,(de)
+        cp (hl)
+        ret nz
+        inc hl
+        inc de
+        djnz .compare
+.refused:
+        ld a,1
+        ld (EspRestarted),a
+        call LogBootError               ; в журнал ESP до сброса: MSLUG-E<этап><код>
+        ld hl,MsgRestart
+        ld (SplashCaption),hl
+        call SplashDraw
+        ld a,CMD_SYS_RESET
+        call Proto_SendEmpty
+        ; Ответ на SYS_RESET не ждём: ESP уходит в сброс через 100 мс после него.
+        ; Пока прежняя прошивка ещё жива, канал может найтись, но на PING она уже
+        ; не ответит — READY приходит только от загрузившейся заново.
+        ld b,ESP_BOOT_TRIES
+.boot:
+        push bc
+        call ZiFi_Init                  ; новый сеанс канала: ESP сбрасывает свою очередь к Z80
+        jr c,.down
+        call Proto_ResetRx              ; и приём Z80 — с начала кадра
+        ld hl,0
+        ld (ProtoBurstLeft),hl
+        ld a,CMD_PING
+        call Proto_SendEmpty
+        ld a,RESP_READY
+        ld de,ESP_BOOT_WAIT
+        call Proto_WaitCmd
+.down:
+        pop bc
+        jr nc,.ready
+        djnz .boot
+        ld hl,MsgEsp
+        ld (BootMessage),hl
+        ret
+.ready:
+        ; Запуск с начала, как из WC: состояние, которое прошлый проход изменил.
+        xor a
+        ld (BootError),a
+        ld (AppStarted),a
+        ld (ReusingApp),a
+        ld (FtLastStage),a
+        ld hl,0
+        ld (BootMessage),hl
+        ld (SplashFill),hl
+        ld hl,MainElfCopy
+        ld de,MainElfName
+        ld bc,MainElfCopyEnd-MainElfCopy
+        ldir
+        ld hl,ElfNameCopy
+        ld de,ElfSpec+1
+        ld bc,ElfNameCopyEnd-ElfNameCopy
+        ldir
+        ld hl,ElfNameCopy
+        call SplashFileText
+        jp Start
+EspRestarted: db 0
+MsgCodeRam: db "ESP CODE RAM "
+MsgCodeRamEnd:
+MsgRestart: db "ESP32 RESTART",0
+ElfNameCopy: db "MSLUG.ELF",0,0,0
+ElfNameCopyEnd:
+MainElfCopy: db MS_MAIN_CACHE_NAME,0
+MainElfCopyEnd:
+        ASSERT ElfNameCopyEnd-ElfNameCopy == CodeElfName-ElfSpec-1
+        ASSERT MainElfCopyEnd-MainElfCopy == QueryEnd-MainElfName
 
 QueryFailed:
         ld hl,MsgCache
