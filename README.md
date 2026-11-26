@@ -80,9 +80,6 @@
   YM2610, через неё на ПК записаны музыка и эффекты;
 - [MAME](https://github.com/mamedev/mame) — описание наборов ПЗУ, по нему
   проверяются файлы игры;
-- [xBRZ](https://sourceforge.net/projects/xbrz/) — увеличенная офлайн графика
-  под экран 1024×768 (собирается в DAT, но в игре пока отключена: с SD-карты
-  её не успеть подгружать);
 - [astoeckel/libfoxenflac](https://github.com/astoeckel/libfoxenflac) —
   потоковый декодер FLAC;
 - [emmanuel-marty/em_inflate](https://github.com/emmanuel-marty/em_inflate) —
