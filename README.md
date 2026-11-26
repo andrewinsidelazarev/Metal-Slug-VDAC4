@@ -11,6 +11,11 @@
 затем в C++ и работает на ESP32-S3 как обычная программа. Графика и звук
 заранее подготовлены на ПК из ПЗУ игры.
 
+Статьи о переносе на сайте ZX-Evolution:
+
+- [Metal Slug для ZX Evolution / VDAC4](https://zx-evolution.com/our-products/metal-slug-vdac4/) — на русском;
+- [Metal Slug for ZX Evolution / VDAC4](https://zx-evolution.com/en/our-products-en/metal-slug-vdac4-en/) — in English.
+
 ## Железо
 
 | часть | что делает в игре |
