@@ -48,7 +48,7 @@ public:
             groups_[i] = {start, banks, rows};
             rows += banks;
         }
-        if (rows > 2048 || splits * sub_count_ > capacity - rows) return false;
+        if (rows > max_rows || splits * sub_count_ > capacity - rows) return false;
         rows_ = rows;
         const unsigned bytes = (rows + splits * sub_count_) * sizeof(Entry);
         if (bytes > page || !read(index_at, entries_, bytes) ||
@@ -113,10 +113,12 @@ private:
     struct Entry { uint16_t sector, stream; };
     static_assert(sizeof(Entry) == 4, "Packed DAT directory entry");
     struct Group { uint32_t first; unsigned banks, row; };
-    static constexpr unsigned capacity = 3584, split_mark = 0xffff;   // 1787 bank rows + 4 per split bank
+    // The directory is one 16 KiB page: 4096 entries, bank rows first, then the split rows (k30: was 3584
+    // entries and 2048 rows; the ZCOL banks of the ending outgrew them).
+    static constexpr unsigned capacity = 4096, max_rows = 3072, split_mark = 0xffff;
     unsigned sub_bytes_, sub_count_;
     alignas(4) Entry entries_[capacity];
-    uint8_t split_bits_[2048 / 8];
+    uint8_t split_bits_[max_rows / 8];
     Group groups_[2];
     uint32_t payload_;
     unsigned count_, rows_;

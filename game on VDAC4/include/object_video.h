@@ -9,6 +9,10 @@
 #include "zoom_columns.h"
 namespace mslug {
 enum class ObjectReady { ready,pending,failed,capacity };
+// Банк кадра, взятый из кэша ObjectVideo без source(): смещение в файле, адрес в RAM_G и размер (ObjectVideoIo::touch).
+struct BankUse {uint32_t file,ramg,bytes;};
+// Сверка в эмуляторе (MS_VIDEO_VERIFY): прямоугольник списка перед cull() — что и откуда рисуется.
+struct VerifySpan {uint32_t source,palette;uint16_t stride,x,y,width,height;int8_t step;bool mirror;};
 struct ObjectVideoIo {
     void* context;
     // These callbacks resolve/request prepared RAM_G resources. They must not
@@ -38,9 +42,13 @@ struct ObjectVideoIo {
     // не изменилось ничего, что выбирает куски (ключ, y, высота, сжатие, фаза анимации, x или целиком на экране),
     // пропускаются — их банки уже заказаны. Касается только подсказок загрузчику, не списка кадра.
     bool skip_unchanged=false;
+    // Банки, готовые в прошлых кадрах, берутся из кэша без source() (каждый вызов — блокировка загрузчика).
+    // После прохода по спрайтам touch() одной блокировкой отмечает их в кадре, как отметил бы source(), и
+    // проверяет, что каждый на прежнем месте и загружен. false — prepare() повторяет кадр через source().
+    bool (*touch)(void*,const BankUse* banks,unsigned count)=nullptr;
 };
-// Composes logical objects on SLOT1 using either the original indexed banks
-// or the offline-filtered P8 atlas selected by the DAT header.
+// Composes logical objects on SLOT1 from the original indexed banks (P8 pieces of the DAT).
+// The offline-filtered HQ (xBRZ) atlas path was removed with its block in the DAT: io.hq must be null.
 class ObjectVideo {
 public:
     // Источник спрайта по его столбцу (кэш column_sources_; только поток отрисовки).
@@ -62,10 +70,46 @@ public:
     void loaded(){if(built())pending_=false;}
     const uint32_t* hq_display_list(unsigned& bytes);
     unsigned spans()const{return count_;}
+    unsigned joined()const{return joined_;}   // прямоугольников, дописанных к предыдущему (rect)
+    // Прямоугольников со строками через одну и больше (сжатие по вертикали, clip_row_run) за кадр и
+    // прямоугольников в одну точку источника (рисуются вершиной с CELL) в последнем build().
+    unsigned progressions()const{return progressions_;}
+    // Состав кадра (диагностика переполнения): прямоугольники экранного текста, столбцов каталога ZCOL,
+    // сжатых спрайтов вне каталога, спрайтов без сжатия; спрайтов с прямоугольниками; прямоугольников до cull.
+    const unsigned* origins()const{return origin_;}
+    // Формы прямоугольников списка: точка источника, столбец в 1 точку, строка в 1 точку, остальные.
+    void shapes(unsigned (&c)[4])const{c[0]=c[1]=c[2]=c[3]=0;
+        for(unsigned n=0;n<count_;++n){const auto& s=spans_[n];++c[s.width==1?(s.height==1?0:1):s.height==1?2:3];}}
+    unsigned points()const{return points_;}
+    static constexpr unsigned max_spans=1536;
+#ifdef MS_ZCOL_RECORD
+    // Сборка-регистратор: видимый столбец со сжатием, которого нет в каталоге ZCOL (find_column).
+    void (*zcol_miss)(const ObjectSprite&,unsigned phase,const ZoomColumnRecipe&)=nullptr;
+#endif
+#ifdef MS_VIDEO_VERIFY
+    // Сверка: сюда prepare() копирует прямоугольники перед cull() (verify_count; verify_pressure — был ли
+    // cull() раньше, при переполнении: тогда копия неполная).
+    VerifySpan* verify_spans=nullptr;unsigned verify_count=0;bool verify_pressure=false;
+#endif
     unsigned culled()const{return culled_;}
     unsigned words()const{return words_;}
+    // Переполнение списка: слова первого прохода (без ручек точек) и номер прямоугольника, на котором список
+    // перерос 2048 слов (иначе count_). Состав списка по видам команд: см. word_mix.
+    unsigned first_pass_words()const{return first_pass_words_;}
+    unsigned first_over_at()const{return first_over_at_;}
+    const unsigned* first_mix()const{return first_mix_;}
+    // Сверка (MS_VIDEO_VERIFY): тот же список прямоугольников заново — сжатой записью (фаза строк в
+    // вершине) или прежней (BITMAP_TRANSFORM_F у каждого). Список полон (true), даже если перерос 2048 слов.
+    bool rebuild(bool compact){
+        const bool keep=compact_;compact_=compact;over_capacity_=false;error_="";
+        const bool built=build(point_handles_);compact_=keep;
+        return built||(over_capacity_&&program_words_<3072);
+    }
+    // src, vertex, palette, size, offset, layout, matrix, translate, handle, other
+    void word_mix(unsigned (&mix)[10])const;
     unsigned program_words()const{return program_words_;}
     unsigned pixels()const{return pixels_;}
+    const uint32_t* program_data(unsigned& n)const{n=program_words_;return program_;}   // сверка MS_VIDEO_VERIFY
     unsigned universal_sources()const{return universal_;}
     // Диагностика: разные куски графики (части, колонки, тайлы), нужные последнему prepare(),
     // и их байты, округлённые до секторов 512 Б.
@@ -78,37 +122,35 @@ public:
     unsigned zoom_columns()const{return column_matches_;}
     const char* error()const{return error_;}
 private:
-    static constexpr unsigned span_capacity=1024;
+    static constexpr unsigned span_capacity=max_spans;
+    // Прямоугольник списка: 36 байт (без полей прежнего HQ-пути было 52). cull() и build() проходят весь массив
+    // каждый кадр, и он не помещается в кэш данных вместе с остальным: меньше строк PSRAM на кадр.
     struct Span {
-        struct Clip {uint8_t left,right,top,bottom;};
         uint32_t source,palette;
-        uint32_t hq_cell,hq_material; // DAT cell address, then RAM_G address after visibility resolution
+        const uint8_t* mask_rows;   // 16-битные маски непрозрачности по строкам источника (cull), или nullptr
         uint16_t stride,x,y,width,height;
-        union {int16_t solid[4];Clip split[2];};
-        int8_t step;bool opaque,mirror;
-        union {bool solid_cross;bool has_split;};
-        union {uint8_t mask_x;uint8_t hq_tile_slot;};
-        uint8_t hq_width,hq_height; // source window for a hardware-zoomed tile
-        uint16_t hq_rows; // stored height of a prepared column strip
-        uint8_t hq_edges;
-        union {const uint8_t* mask_rows;Clip clip;};
-        int texture_height()const{return hq_rows?hq_rows:stride==16?35:18;}
-        int vertical_transform(unsigned output_height,int& origin)const;
+        int16_t solid[4];           // непрозрачный прямоугольник (opaque)
+        int8_t step;bool opaque,mirror;uint8_t mask_x;
     } spans_[span_capacity]{};
-    struct PhaseRange {unsigned key;uint8_t low,high;};
-    union {
-        uint32_t cover_[224][10];
-        struct {
-            PhaseRange phases[64];
-            uint16_t order[span_capacity],row_epoch[224];
-            uint32_t sort_key[span_capacity];
-        } hq_work_;
-    };
+    static_assert(sizeof(Span)==36||sizeof(void*)==8,"Span layout");   // 36 B на ESP; на ПК (k27/dlsim) указатель 8 B
+    uint32_t cover_[224][10];
     uint32_t palette_[256]{};
     ZoomColumnKeys column_keys_;
     struct Bank {uint32_t file,texture;unsigned bytes;ObjectReady ready;};
     static constexpr unsigned bank_slots=64;   // банков за кадр бывает 40-70: при 32 ячейках они вытесняли друг друга
     Bank banks_[bank_slots]{};
+    // Готовые банки прошлых кадров по ячейке banks_ (только проходы с io.touch) и взятые из них за этот проход.
+    struct KnownBank {uint32_t file,texture;unsigned bytes;};
+    KnownBank known_[bank_slots]{};
+    static constexpr unsigned touch_capacity=128;
+    BankUse touched_[touch_capacity]{};
+    unsigned touched_count_=0;
+    bool touch_banks(const ObjectVideoIo& io){
+        if(!touched_count_)return true;
+        const bool fine=io.touch(io.context,touched_,touched_count_);
+        touched_count_=0;
+        return fine;
+    }
     // Источник по столбцу спрайта (0..380): тот же ключ в том же столбце от кадра к кадру — тот же источник.
     // Подряд по столбцам вместо поиска в общем кэше каталога и двоичного поиска по каталогу в PSRAM.
     struct ColumnSource {uint32_t key[4];const ObjectAssets::Source* source;const ObjectAssets* assets;unsigned generation;};
@@ -118,7 +160,23 @@ private:
     SeenColumn seen_[381]{};
     uint32_t seen_epoch_=0,seen_next_=0;
     struct PaletteRef {uint32_t at;unsigned count;uint8_t ids[16];};
-    PaletteRef palette_refs_[16]{};
+    // Палитры кадра по набору номеров: за кадр 70-150 вызовов, при 16 ячейках они вытесняли друг друга.
+    static constexpr unsigned palette_ref_slots=64;
+    PaletteRef palette_refs_[palette_ref_slots]{};
+    // Маски непрозрачности кусков: таблица каталога неизменна, пока он открыт, а каждый поиск в ней —
+    // двоичный по PSRAM (~14 шагов). Помним ответ между кадрами; другой io.opacity — кэш заново.
+    struct OpacityHit {uint32_t payload;uint16_t stride,rows;const uint8_t* mask;};
+    static constexpr unsigned opacity_slots=256;
+    OpacityHit opacity_cache_[opacity_slots]{};
+    const uint8_t* (*opacity_owner_)(void*,uint32_t,unsigned,unsigned)=nullptr;
+    const uint8_t* opacity_rows(const ObjectVideoIo& io,uint32_t payload,unsigned stride,unsigned rows){
+        if(opacity_owner_!=io.opacity){for(auto& hit:opacity_cache_)hit.payload=0;opacity_owner_=io.opacity;}
+        auto& hit=opacity_cache_[(payload*2654435761u)>>24];
+        if(hit.payload==payload&&payload&&hit.stride==stride&&hit.rows==rows)return hit.mask;
+        const uint8_t* mask=io.opacity(io.context,payload,stride,rows);
+        hit={payload,uint16_t(stride),uint16_t(rows),mask};
+        return mask;
+    }
     int16_t rows_[224]{};
     struct RowRun {int16_t source;uint8_t top,height;int8_t step;};
     RowRun row_runs_[224]{};
@@ -135,6 +193,9 @@ private:
     uint16_t hud_fix_[40*28]{};
     unsigned hud_range_count_=0;
     bool hud_valid_=false,hud_bios_=false;
+    unsigned joined_=0,progressions_=0,points_=0,origin_[6]{};bool sprite_catalog_=false;
+    unsigned over_at_=0,first_pass_words_=0,first_over_at_=0,first_mix_[10]{};
+    bool compact_=true,point_handles_=false;   // фаза строк в вершине; ручки точек в последнем build()
     unsigned count_=0,culled_=0,words_=0,format_=15,pixels_=0,universal_=0,column_matches_=0;uint32_t background_=0;
     const char* error_="";
     bool pending_=false,over_capacity_=false,identity_zoom_=false,pressure_cull_=false;
@@ -156,25 +217,12 @@ private:
     bool unlimited_front_=false,row_cached_=false,row_visible_=false,row_extra_=false,runs_cached_=false;
     uint16_t row_y_=0;uint8_t row_rows_=0,row_zoom_=0;
     bool sprite(const ObjectSprite&,const ObjectScene&,const ObjectAssets&,const uint8_t*,ObjectVideoIo);
-    bool zoomed_hq(const ObjectSprite&,const ObjectScene&,const uint8_t*,ObjectVideoIo);
-    bool prepared_hq(const ObjectSprite&,ObjectVideoIo,const ObjectHq::Column&,const ZoomColumnRecipe&);
     bool rect(uint32_t source,unsigned stride,uint32_t palette,int x,int y,int width,int height,int step,
-              const int* solid=nullptr,bool mirror=false,const uint8_t* mask_rows=nullptr,unsigned mask_x=0,bool solid_cross=false);
+              const int* solid=nullptr,bool mirror=false,const uint8_t* mask_rows=nullptr,unsigned mask_x=0);
     ObjectReady bank(const ObjectAssets::Range&,ObjectVideoIo,uint32_t&);
-    ObjectReady baked_palette(uint32_t offset,ObjectVideoIo,uint32_t& address);
-    ObjectReady resolve_hq(const ObjectScene&,ObjectVideoIo);
     bool palettes(const ObjectScene&,const uint8_t*,unsigned,ObjectVideoIo,uint32_t&);
     void cull(bool trim_edges);
-    void clip_hq();
     bool build(bool point_handles=false);
-    void order_hq();
-    bool build_hq(const ObjectScene&,ObjectVideoIo,bool ordered=false);
-    struct FixPart {const FixObjects::Part* part;uint32_t bank;};
-    FixPart fix_parts_[FixObjects::max_visible_parts]{};
-    unsigned fix_count_=0;
-    void match_fix(const ObjectScene&,const FixObjects&,uint64_t (&covered)[28]);
-    unsigned hq_phase(unsigned phase,int step,unsigned length,uint32_t previous);
-    uint32_t active_cell_=0,active_material_=0;
     bool fail(const char* text){error_=text;return false;}
     bool exceed(const char* text){over_capacity_=true;return fail(text);}
 };

@@ -11,7 +11,7 @@ void Vdac4AssetWorker::unlock(void* p) {
     self.core_->mutex_unlock(self.mutex_);
 }
 bool Vdac4AssetWorker::start(const zm_core_t* core, uint32_t file_bytes,
-                            AssetReader reader, unsigned blocks, int cpu,BackgroundWork work) {
+                            AssetReader reader, unsigned blocks, int cpu,BackgroundWork work,uint32_t stack) {
     if (core_ || !core || core->abi_major != ZM_APP_ABI_MAJOR ||
         core->size < offsetof(zm_core_t, signal_wait) + sizeof(core->signal_wait) ||
         !reader.read_at || !blocks || blocks > AsyncAssets::max_blocks ||
@@ -35,7 +35,7 @@ bool Vdac4AssetWorker::start(const zm_core_t* core, uint32_t file_bytes,
         core_->free(storage_);storage_=nullptr;return false;
     }
     running_.store(true); finished_.store(false);
-    if (core_->task_start(run, this, 4096, 4, static_cast<int8_t>(cpu)) != ZM_OK) {
+    if (core_->task_start(run, this, stack, 4, static_cast<int8_t>(cpu)) != ZM_OK) {
         running_.store(false); finished_.store(true);
         cache_->~AsyncAssets(); cache_ = nullptr;
         core_->free(storage_); storage_ = nullptr;

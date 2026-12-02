@@ -21,6 +21,8 @@ struct ObjectDmaIo {
     // E6, W SD warm; n banks; current: for the frame being prepared (else ahead/speculative).
     uint32_t (*millis)(void*)=nullptr;
     void (*trace)(void*,char kind,unsigned n,bool current,uint32_t began_ms,uint32_t ms)=nullptr;
+    // Record builds: a bank (key = entry file) is now whole in RAM_G; current — the frame being prepared asked for it.
+    void (*loaded)(void*,uint32_t file,bool current)=nullptr;
 };
 class ObjectDma {
 public:
@@ -38,6 +40,11 @@ public:
     bool retry_frame(unsigned& observed_progress,bool swap_retired) const;
     void abandon_frame();
     ObjectReady request(uint32_t file,unsigned bytes,uint32_t& ramg,unsigned priority=128);
+    // Банки, которые кадр взял из своего кэша вместо request(): одной блокировкой отмечает каждый так же, как
+    // request() отметил бы загруженный. false — какого-то нет в RAM_G по прежнему адресу (или он не загружен).
+    bool touch(const BankUse* banks,unsigned count);
+    // Bank keys (file offsets) the frame being prepared uses — this epoch's entries; record builds.
+    unsigned epoch_files(uint32_t* files,unsigned capacity) const;
     ObjectReady hint(uint32_t file,unsigned bytes,unsigned priority=1,bool raw=false);
     bool prefetch(uint32_t file,unsigned bytes,bool retain_until_used=false,bool raw=false);
     // Scene-plan banks recur. Prefer to keep them after use, but allow demand eviction.
@@ -58,6 +65,15 @@ public:
     // Reclaim the loader's RAM_G only after its display list has retired.
     bool expand(uint32_t ramg_first);
     bool step(bool allow_warm=true,bool allow_speculation=true,bool pace_transition=false); // one SD page or DMA slice, then recheck audio
+    // USB loader (MSLUG.DAT on the ESP's USB drive), next to step() on the Evo pipe. usb_take picks the best
+    // queued bank that is not in flight — the same choice as step(), no warms — as one whole stream (bytes = the
+    // RAM_G size of a packed bank or strip, raw false) or a raw slice; up to usb_limit at once (one being read
+    // from the drive while another is inflated and written). usb_done finishes it; a failed one goes back to the
+    // queue for step().
+    struct UsbJob {unsigned slot=0;uint32_t file=0,ramg=0;unsigned bytes=0;bool raw=false,current=false;uint32_t began=0;};
+    static constexpr unsigned usb_limit=2;
+    bool usb_take(bool allow_speculation,bool pace_transition,UsbJob& job);
+    void usb_done(const UsbJob& job,bool okay);
     // Why the last step() found nothing to do: b busy, w only warms (audio short), s only speculation
     // (audio short), R the frame's allocation is blocked (RAM_G), n nothing queued.
     char idle_reason()const{return idle_reason_;}
@@ -91,7 +107,7 @@ private:
     unsigned find_slot(uint32_t file,unsigned bytes) const;
     unsigned covering_slot(uint32_t file,unsigned bytes) const;
     ObjectDmaIo io_{};uint32_t file_bytes_=0,epoch_=1,generation_=0,retired_=0,order_=0;
-    unsigned first_=0,end_=0,slice_=8192,transfers_=0,transferred_=0;bool started_=false,busy_=false;
+    unsigned first_=0,end_=0,slice_=8192,transfers_=0,transferred_=0;bool started_=false,busy_=false;unsigned usb_inflight_=0;
     // Slots given this epoch's frame use: the per-frame passes (submitted, frame_state, retries) visit these
     // instead of the whole table, whose 16 KB in PSRAM were ~8% of the render's data-cache misses. A slot can
     // appear twice after an erase; every visit still checks used==epoch_.
@@ -109,13 +125,30 @@ public:
     // Диагностика оборота RAM_G: банков у показанного кадра (сумма/максимум/кадров) и требования
     // кадра по возрасту вытеснения в показанных кадрах: <60, <300, старше, впервые. Сбрасывает.
     void diag(unsigned out[7]);
+    // Evictions of loaded banks since the last call, by cause: [0] a captured/transition prefetch took a cold bank,
+    // [1] a frame's demand freed a span, [2] all descriptors were in use; [3] loaded banks now, [4] their 512-byte
+    // pages, [5] pages of the whole pool, [6] loads of banks evicted less than MS_DMA_HEAT_AGE shown frames
+    // before, [7] loaded banks that are hot now (MS_DMA_HEAT). Resets the counts.
+    void evictions(unsigned out[8]);
+    // What fills RAM_G now, in 512-byte pages of loaded banks: [0..3] by retention (normal, until used, transition,
+    // scene), [4] loaded ahead and not drawn yet, [5] shown in the last 300 shown frames, [6] not shown for 1200
+    // shown frames or never, [7] pages of banks still loading; [8] pages of loaded banks whose DAT range overlaps
+    // another loaded bank, [9] such pairs, [10] pages in 16 KiB entries, [11] in 32 KiB entries, [12] other sizes.
+    void composition(unsigned out[13]);
     // RAM_G thrash: the frames' own banks come back within 60 shown frames of their eviction, on
     // average once per shown frame or more (mission 1 boss). Off again below one in four.
     bool thrashing() const;
 private:
     unsigned recent_reloads_=0,reload_ema_=0;bool thrashing_=false;
+    unsigned evict_reason_=3,evictions_[4]{};
     unsigned diag_pages_sum_=0,diag_pages_max_=0,diag_frames_=0,diag_age_[4]{};
     uint32_t evicted_at_[2048]{};
+    // Reuse heat per bank (same key as evicted_at_): +1 when a bank comes back soon after its eviction, up to 3.
+    // MS_DMA_HEAT keeps hot banks out of reach of predictions and behind cold ones for demand.
+    uint8_t heat_[2048]{};
+    unsigned reloads_=0;
+    static unsigned age_key(uint32_t file);
+    unsigned heat(const Entry& e) const;
     uint32_t next_files_[2]={UINT32_MAX,UINT32_MAX};
     bool due_soon(uint32_t file) const{return file==next_files_[0]||file==next_files_[1];}
     uint32_t last_background_generation_=UINT32_MAX;

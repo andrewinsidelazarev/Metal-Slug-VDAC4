@@ -34,6 +34,8 @@ public:
     bool set_matrix();
     bool swap(bool reset_translation=true);
     bool kick(); // send pending commands; do not wait for their execution
+    // RAM_CMD offset where the next command word goes (after fence(): the end of everything sent).
+    uint32_t write_offset() const {return write_;}
     bool fence();
     struct FenceStats {unsigned calls=0, wait_ms=0, max_ms=0;};
     FenceStats take_fence_stats(){auto stats=fence_stats_;fence_stats_={};return stats;}

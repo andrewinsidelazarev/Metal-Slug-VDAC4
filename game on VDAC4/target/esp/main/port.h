@@ -25,6 +25,9 @@ extern std::atomic<bool> ms_running;
 // Полные строки статистики раз в 2 минуты, в остальные окна — одна строка MS W (game.cpp).
 extern std::atomic<bool> ms_log_verbose;
 extern std::atomic<uint32_t> ms_frames;
+// Position in the level, written by the logic every tick (game.cpp end_frame): BIOS user mode (bits 31..30),
+// mission (29..27), camera X integer part from WRAM 0x6F50 (15..0). The level prefetch plan is keyed by it.
+extern std::atomic<uint32_t> ms_level_position;
 extern mslug::FileChannel ms_file;
 extern mslug::Vdac4AssetWorker ms_assets;
 extern MsSection ms_sections[MS_SECTION_LIMIT];
@@ -78,6 +81,18 @@ void ms_wram_release();
 namespace ms { struct RomLine; void board_rom_lines(RomLine* lines); void board_rom_flush(); }
 ms::RomLine* rom_lines_for_logic();   // game.cpp: кэш, который получат Regs::rom логики
 bool ms_read(uint32_t offset,void* destination,unsigned bytes);
+// usb_dat.cpp: MSLUG.DAT on the ESP's USB flash drive (optional, firmware 0.1.175+). ms_usb_open after the card's
+// header is checked (from game_task, not from inside read_header): the copy is used only if its length and header
+// are the same. data_read runs on the caller's stack: call these only from tasks with a 12 KiB+ stack. ms_usb_read: false when the
+// drive is not in use, or the read failed — then the drive is switched off and the caller reads through the Z80.
+bool ms_usb_open(uint32_t package_bytes);
+bool ms_usb_active();
+bool ms_usb_read(uint32_t offset,void* destination,unsigned bytes);
+void ms_usb_disable(const char* why);
+void ms_usb_close();
+struct MsUsbStats {uint32_t reads,bytes,ms,longest_ms;};   // cumulative; longest_ms since the last call
+MsUsbStats ms_usb_stats();
+void ms_object_usb_stop();   // object_gpu.cpp: stop the USB graphics loader task (before ms_gpu_close)
 bool ms_ft_write(uint32_t address,const void* data,unsigned bytes);
 bool ms_wait_swap();
 // Полоса загрузки: 368 делений (736 точек). Доли этапов — по их времени на

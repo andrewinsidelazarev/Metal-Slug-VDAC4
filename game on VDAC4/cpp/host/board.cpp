@@ -11,6 +11,7 @@
 #include <vector>
 #include <filesystem>
 #include <unordered_set>
+#include <unordered_map>
 #include <windows.h>
 #ifdef MS_NATIVE_AUDIO
 #include "native_sound.h"
@@ -436,6 +437,78 @@ uint8_t* board_ram() { return RAM.data(); }
 void board_patch_rom(uint32_t offset, const char* text, unsigned len) {
     if (offset + len <= P.size() && std::memcmp(&P[offset], text, len) == 0)
         std::memset(&P[offset], ' ', len);
+}
+
+// Запись столбцов со сжатием для каталога ZCOL (k27/zcol_extend.py): каждый кадр видимые столбцы LSPC со
+// сжатием (обход как tools/pack_zcol.py read_capture), каждый набор (ряды, сжатие x/y, 32 слова SCB1) один раз —
+// строкой «MS ZR id r x y p k00000000 mFFFFFFFF» с первыми 4 словами и «MS ZC id» с остальными; в конце
+// «MS ZN id кадров первый_кадр». Фаза анимации — первой встречи (zcol_extend перебирает все 8).
+struct ZcolSeen { uint32_t id, frames, first; };
+static FILE* zcol_out = nullptr;
+static std::unordered_map<std::string, ZcolSeen>* zcol_seen = nullptr;
+static uint32_t zcol_next = 0;
+}  // namespace ms
+namespace dlsim { void frame(uint32_t, const uint16_t*, const uint32_t (*)[2], const uint16_t*, bool, uint8_t); }
+namespace ms {
+// Список FT812 игры по кадру (cpp/host/dlsim.cpp, MS_DLSIM).
+void board_dlsim() { dlsim::frame(frame, VRAM, graphics_origins, PAL[hw.pal_bank], hw.fix_bios != 0, uint8_t(hw.anim_counter)); }
+unsigned zcol_visible = 0;   // видимых столбцов со сжатием в последнем кадре
+void board_zcol_record(const char* path) {
+    zcol_visible = 0;
+    if (!zcol_out) {
+        zcol_out = std::fopen(path, "w");
+        if (!zcol_out) std::abort();
+        zcol_seen = new std::unordered_map<std::string, ZcolSeen>();
+    }
+    unsigned x = 0, y = 0, rows = 0, zx = 0, zy = 0;
+    for (unsigned c = 0; c < 381; ++c) {
+        const uint16_t control = VRAM[0x8200 + c], zoom = VRAM[0x8000 + c];
+        if (control & 64) {
+            x = (x + zx + 1) & 511;
+            zx = zoom >> 8 & 15;
+        } else {
+            x = VRAM[0x8400 + c] >> 7;
+            y = (512 - (control >> 7)) & 511;
+            rows = control & 63;
+            zx = zoom >> 8 & 15;
+            zy = zoom & 255;
+        }
+        const int xs = x > 496 ? int(x) - 512 : int(x);
+        if (!rows || (zx == 15 && zy == 255) || xs >= 312 || xs + int(zx) + 1 <= 8) continue;
+        const unsigned height = (rows < 32 ? rows : 32) * 16;
+        bool visible = false;
+        for (unsigned line = 0; line < 224 && !visible; ++line) visible = ((line + 16 - y) & 511) < height;
+        if (!visible) continue;
+        ++zcol_visible;
+        uint32_t tiles[32];
+        for (unsigned t = 0; t < 32; ++t) tiles[t] = VRAM[c * 64 + t * 2] | uint32_t(VRAM[c * 64 + t * 2 + 1]) << 16;
+        std::string key(reinterpret_cast<const char*>(tiles), sizeof tiles);
+        key.push_back(char(rows));
+        key.push_back(char(zx));
+        key.push_back(char(zy));
+        auto found = zcol_seen->find(key);
+        if (found != zcol_seen->end()) {
+            ++found->second.frames;
+            continue;
+        }
+        const uint32_t id = zcol_next++;
+        zcol_seen->emplace(key, ZcolSeen{id, 1, frame});
+        std::fprintf(zcol_out, "MS ZR %u r%u x%u y%u p%u k00000000 mFFFFFFFF", id, rows, zx, zy, hw.anim_counter & 7);
+        for (unsigned t = 0; t < 4; ++t) std::fprintf(zcol_out, " %08X", tiles[t]);
+        std::fputc('\n', zcol_out);
+        for (unsigned t = 4; t < 32; t += 10) {
+            std::fprintf(zcol_out, "MS ZC %u", id);
+            for (unsigned k = t; k < t + 10 && k < 32; ++k) std::fprintf(zcol_out, " %08X", tiles[k]);
+            std::fputc('\n', zcol_out);
+        }
+    }
+}
+void board_zcol_finish() {
+    if (!zcol_out) return;
+    for (const auto& item : *zcol_seen)
+        std::fprintf(zcol_out, "MS ZN %u %u %u\n", item.second.id, item.second.frames, item.second.first);
+    std::fclose(zcol_out);
+    zcol_out = nullptr;
 }
 
 int sound_volume(int which) { return volume[which]; }

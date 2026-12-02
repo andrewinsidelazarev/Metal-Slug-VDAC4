@@ -104,7 +104,7 @@ int main() {
         tail.move_index_to_tail();
         mslug::ZoomColumnCatalog catalog;
         const uint32_t key[4] = {2, 7, 9, 3};
-        CHECK(tail.open(catalog) && catalog.find(key)->offset == bank+512);
+        CHECK(tail.open(catalog) && catalog.find(key)->offset() == bank+512);
     }
     for (auto at : {bank, 2 * bank + 4, 3 * bank, 0xffff8000u}) {
         Fixture broken;
@@ -131,7 +131,7 @@ int main() {
         const auto* a = catalog.find(first);
         const auto* b = catalog.find(second);
         const auto* c = catalog.find(last);
-        CHECK(a && b && c && !a->flags && b->flags == 1 && c->flags == 2);
+        CHECK(a && b && c && !a->flags() && b->flags() == 1 && c->flags() == 2);
         CHECK(a->offset == b->offset && a->bytes == 256 && b->bytes == 256);
         mslug::ObjectAssets::Range range{};
         CHECK(catalog.range(*a, range));

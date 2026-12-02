@@ -145,6 +145,15 @@ void hint_audio_range(uint32_t file,unsigned bytes,bool effect){
     if(skipped)cached_effect_hints.fetch_add(skipped,std::memory_order_relaxed);
 }
 void hint_effect(uint32_t file,unsigned bytes){hint_audio_range(file,bytes,true);}
+// Звук нашёл в этих байтах искажённый блок: снять свои закрепления и забыть блоки кэша чтения,
+// следующее чтение пойдёт с карты заново (линия Z80→ESP не проверяет медиаблоки).
+unsigned forget_refused=0;
+void forget_audio_range(uint32_t file,unsigned bytes){
+    release_input();release_music_window();
+    constexpr unsigned block_bytes=mslug::AsyncAssets::block_bytes;
+    for(uint32_t block=file/block_bytes;block<=(file+bytes-1)/block_bytes;++block)
+        if(!ms_assets.drop(block))++forget_refused;
+}
 void hint_audio(uint32_t descriptor,bool effect){uint32_t file;unsigned bytes;
     if(bank&&bank->prefetch_range(descriptor,file,bytes))hint_audio_range(file,bytes,effect);
 }
@@ -212,6 +221,7 @@ void mix(){
     if(initial){int32_t delta=int32_t(driver_clock.load()-initial_start);uint32_t elapsed=delta>0?uint32_t(delta):0;
         ok=bank->play(initial,uint32_t(uint64_t(elapsed)*44100/55555));}
     bool bursting=false;
+    unsigned bad_logged=0;
     while(ok&&running.load()&&ms_running.load()){
         uint32_t end=head.load(std::memory_order_acquire),at=tail.load(std::memory_order_relaxed);
         while(at!=end&&ok){ok=command(events[at&255]);tail.store(++at,std::memory_order_release);}
@@ -239,6 +249,11 @@ void mix(){
         const uint32_t effects_before=bank->effect_cycles();
         const uint32_t began=ms_cycles(),input=bank->input_cycles();
         if(ok)ok=bank->render(mixed,mslug::AudioBank::block,music_gain,effect_gain);
+        if(bank->bad_blocks()!=bad_logged){
+            bad_logged=bank->bad_blocks();
+            ms_core->log("MS AUDIO BAD BLOCK file=%08X bad=%u silenced=%u pinnedKeep=%u",
+                         unsigned(bank->last_bad_file()),bad_logged,bank->silenced_blocks(),forget_refused);
+        }
         const uint32_t mixed_cycles=ms_cycles()-began,io_cycles=bank->input_cycles()-input;
         ms_mixed_sfx_cycles.fetch_add(bank->effect_cycles()-effects_before,std::memory_order_relaxed);
         mix_cycles+=mixed_cycles>io_cycles?mixed_cycles-io_cycles:0;
@@ -358,6 +373,7 @@ bool ms_audio_open(){
     }
     bank->timing(ms_cycles);
     bank->effect_prefetch(hint_effect);
+    bank->forget_reads(forget_audio_range);
     // IMA: окно 16 блоков (32 КиБ, ~740 мс музыки), сдвиг на 8 — на плате чтение E4 стоит ~24 мс плюс ~1,3 мс
     // на КиБ, и при сдвиге на 2 блока (4 КиБ) одна музыка занимала около трети канала Z80.
     music_blocks=opus?4:ima?16:32;

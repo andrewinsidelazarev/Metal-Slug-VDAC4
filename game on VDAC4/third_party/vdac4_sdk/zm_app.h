@@ -470,6 +470,18 @@ struct zm_core {
   int (*code_ram)(uint32_t bytes, uint32_t* granted);
   int (*module_open_ex)(const char* name, uint32_t flags, void* arg1, void* arg2, void** handle,
                         int* entry_result, uint32_t* placed);
+
+  /* --- с ABI minor 20 (прошивка 0.1.165): файлы данных приложения (копия из SDK прошивки 0.1.177) ---
+   * С 0.1.175 data_open ищет файл на флешке USB в /SYSTEM/CACHE и во всех вложенных папках; флешка для
+   * файлов данных только читается, игра туда ничего не копирует. Нашёлся — читается с флешки (~1 МБ/с).
+   * data_open — открыть файл name (8.3): *file — дескриптор, *size — длина. ZM_OK; ZM_NOT_FOUND — файла
+   * нет; ZM_ERROR — дескрипторы кончились (до 8). data_read — до count байтов с offset в data: ZM_OK,
+   * *got — сколько (меньше count только у конца файла); ZM_ERROR — отказ флешки (её вынули). Любая задача
+   * приложения; одновременные чтения идут по очереди. data_close — закрыть; при выгрузке приложения ядро
+   * закрывает оставшиеся само. Звать, только если size таблицы вмещает поля. */
+  int (*data_open)(const char* name, void** file, uint32_t* size);
+  int (*data_read)(void* file, uint32_t offset, void* data, uint32_t count, uint32_t* got);
+  void (*data_close)(void* file);
 };
 
 /* Таблица приложения: заполняет приложение в main. */

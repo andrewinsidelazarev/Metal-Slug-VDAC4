@@ -11,6 +11,13 @@
 #include <string>
 #include <vector>
 
+namespace ms {
+void board_zcol_record(const char* path);
+void board_zcol_finish();
+extern unsigned zcol_visible;
+void board_dlsim();
+}
+
 namespace {
 
 // ---- MD5 (RFC 1321) ----
@@ -117,10 +124,82 @@ void apply(uint32_t frame) {
 uint32_t frames;
 std::chrono::steady_clock::time_point started;
 
+// MS_BOT=<seed>: игрок-автомат вместо сценария (для записи сцен всей игры, k27). Следит за миссией (ОЗУ $6ECF),
+// камерой x ($6F50) и y ($6F54); без продвижения 900 кадров меняет режим по кругу: вправо, влево, вверх,
+// вправо с прыжками, влево с прыжками. Всегда стреляет короткими нажатиями, иногда прыгает и бросает гранату,
+// бросает монеты и жмёт старт (продолжение после конца игры с того же места).
+struct Bot {
+    uint32_t rng=1,last_key=0,still=0,mode=0,burst=0;uint8_t aim=0,extra=0;
+    uint32_t next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
+    void step(uint32_t f){
+        uint8_t* r=ms::board_ram();
+        // MS_BOT_MISSION=k: на первом переходе из миссии 1 номер следующей миссии подменяется на k (0..5).
+        static const char* jump=std::getenv("MS_BOT_MISSION");
+        static bool jumped=false;
+        // Формат «k:L[:at]»: k — номер миссии ($6ECF), L — номер уровня ($6ECE и $281), at — на каком номере
+        // миссии подменять (по умолчанию 1, т.е. на переходе после миссии 1).
+        if(jump&&!jumped){unsigned k=0,l=0,at=1;std::sscanf(jump,"%u:%u:%u",&k,&l,&at);
+            // at >= 1000 — номер кадра: подмена до перехода (игра прибавит единицу и загрузит следующий уровень).
+            if(at>=1000?f==at:r[0x6ECF]==at){r[0x6ECF]=uint8_t(k);r[0x6ECE]=uint8_t(l);r[0x281]=uint8_t(l);if(at>=1000)r[0x6ED0]=uint8_t(k);jumped=true;}}
+        const uint32_t key=uint32_t(r[0x6ECF])<<24^(uint32_t(r[0x6F50])<<16|r[0x6F51]<<8)^(uint32_t(r[0x6F54])<<12|r[0x6F55]<<4);
+        if(key!=last_key){last_key=key;still=0;}
+        else if(++still%900==0)mode=(mode+1)%5;
+        if(!burst){burst=20+next()%40;const uint32_t x=next()%100;
+            aim=x<22?1:x<28?2:0;                       // 1 вверх, 2 вниз
+            extra=x%7==0?64:x%5==0?32:0;}               // граната C ($40) или прыжок B ($20)
+        --burst;
+        static const uint8_t dirs[5]={8,4,1,8,4};       // вправо, влево, вверх, вправо, влево
+        uint8_t p=dirs[mode];
+        if(mode>=2&&(f&31)<6)p|=32;                     // в режимах 2-4 прыжки
+        if(aim==1&&mode!=2)p|=1;
+        if(aim==2)p|=2;
+        if((f&7)<4)p|=16|extra;                         // A (огонь) и B/C нажатиями
+        ms::Inputs in{};
+        in.p1=f<1200?0:p;
+        in.coin1=(f>=600&&f<606)||(f>=700&&f<706)||(f>=3000&&f%900<5);
+        in.start1=(f>=800&&f<806)||(f>=1500&&f%240<5);
+        // MS_BOT_2P: второй игрок повторяет первого, монеты и старт за обоих (концовка на двоих, k29).
+        static const bool two=std::getenv("MS_BOT_2P")!=nullptr;
+        if(two){in.p2=in.p1;in.coin2=in.coin1;in.start2=(f>=830&&f<836)||(f>=1500&&f%240<5);}
+        // MS_BOT_QUIET=<кадр>: с этого кадра никаких нажатий (смотреть концовку без монет и старта, k29).
+        static const unsigned quiet=std::getenv("MS_BOT_QUIET")?unsigned(std::atoi(std::getenv("MS_BOT_QUIET"))):0;
+        if(quiet&&f>=quiet)in=ms::Inputs{};
+        ms::inputs=in;
+    }
+};
+Bot* bot=nullptr;
+
 void on_frame() {
     uint32_t f = ms::frame;
-    apply(f);
+    if (bot) bot->step(f); else apply(f);
     if(const char* catalogue=std::getenv("MS_NATIVE_OBJECT_CATALOGUE"))ms::board_graphics_catalogue(catalogue);
+    static const char* zcol=std::getenv("MS_ZCOL_OUT");
+    if(zcol)ms::board_zcol_record(zcol);
+    static const bool dlsim=std::getenv("MS_DLSIM")!=nullptr;
+    if(dlsim)ms::board_dlsim();
+    // MS_SCENE_EVERY=N (с MS_NATIVE_SCENE_DIR): снимок сцены каждые N кадров.
+    static const char* every=std::getenv("MS_SCENE_EVERY");
+    if(every){static const char* dir=std::getenv("MS_NATIVE_SCENE_DIR");const unsigned n=unsigned(std::atoi(every));
+        if(dir&&n&&f%n==0)ms::board_graphics_capture(dir,f);}
+    // MS_PROGRESS: вместо хэшей кадра раз в 60 кадров — номер миссии, камера X, режим BIOS (байты ОЗУ как есть).
+    // MS_RAM_DUMP=каталог: ОЗУ игры каждые 600 кадров в файлы ram-<кадр>.bin (поиск переменных, k27).
+    static const char* ramdir=std::getenv("MS_RAM_DUMP");
+    static const unsigned ram_from=std::getenv("MS_RAM_FROM")?unsigned(std::atoi(std::getenv("MS_RAM_FROM"))):0;
+    static const unsigned ram_step=std::getenv("MS_RAM_STEP")?unsigned(std::atoi(std::getenv("MS_RAM_STEP"))):600;
+    if(ramdir&&f>=ram_from&&f%ram_step==0){char path[512];std::snprintf(path,sizeof path,"%s/ram-%u.bin",ramdir,unsigned(f));
+        if(FILE* o=std::fopen(path,"wb")){std::fwrite(ms::board_ram(),1,0x10000,o);std::fclose(o);}}
+    static const bool progress=std::getenv("MS_PROGRESS")!=nullptr;
+    if(progress){
+        const uint8_t* r=ms::board_ram();
+        static const bool dump=std::getenv("MS_PROGRESS_DUMP")!=nullptr;
+        if(dump&&f%60==0){std::printf("D %u",unsigned(f));for(unsigned i=0x6F40;i<0x6F70;++i)std::printf(" %02X",r[i]);std::printf("\n");}
+        static unsigned zmax=0;
+        if(ms::zcol_visible>zmax)zmax=ms::zcol_visible;   // наибольшее число видимых столбцов со сжатием за 60 кадров
+        if(f%60==0){std::printf("P %u m%02X x%02X%02X y%02X%02X b%02X mode%u z%u\n",unsigned(f),r[0x6ECF],
+                              r[0x6F50],r[0x6F51],r[0x6F54],r[0x6F55],r[0xFDAF],bot?bot->mode:0u,zmax);zmax=0;}
+        if(f>=frames){ms::board_zcol_finish();std::fflush(stdout);std::exit(0);}
+        return;
+    }
     if(const char* folder=std::getenv("MS_NATIVE_SCENE_DIR"))
         if(f==950||f==1500||f==2000||f==3000||f==12000||f==14982)ms::board_graphics_capture(folder,f);
     Md5 ram; ram.update(ms::board_ram(), 0xF000); ram.update(ms::board_ram() + 0xF300, 0x10000 - 0xF300);
@@ -139,6 +218,7 @@ void on_frame() {
 int main(int argc, char** argv) {
     frames = argc > 1 ? uint32_t(std::atoi(argv[1])) : 300;
     if (argc > 2) load_script(argv[2]);
+    if (const char* seed = std::getenv("MS_BOT")) { static Bot b; b.rng = uint32_t(std::atoi(seed)) * 2654435761u | 1; bot = &b; }
     ms::board_init();
     ms::on_frame = on_frame;
     started = std::chrono::steady_clock::now();

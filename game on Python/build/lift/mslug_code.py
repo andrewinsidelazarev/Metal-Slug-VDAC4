@@ -180,6 +180,11 @@ def idle(pc):
     return pc
 
 
+def asr32(d, k):
+    """Арифметический сдвиг вправо 32-битного числа."""
+    return ((d ^ 0x80000000) - 0x80000000 >> k) & 0xFFFFFFFF
+
+
 def watchdog(pc):
     HW.watchdog(pc)
     return idle(pc)
@@ -332,9 +337,9 @@ def abcd(s, d, x, z):
 def sbcd(s, d, x, z):
     res = (d & 0x0F) - (s & 0x0F) - x
     v = ~res
-    if res & 0xFFFFFFFF > 9: res -= 6
+    if (res & 0xFFFFFFFF) > 9: res -= 6
     res += (d & 0xF0) - (s & 0xF0)
-    c = 1 if res & 0xFFFFFFFF > 0x99 else 0
+    c = 1 if (res & 0xFFFFFFFF) > 0x99 else 0
     if c: res += 0xA0
     res &= 0xFF
     v = (v & res) >> 7 & 1
@@ -5418,9 +5423,8 @@ def f_001708(b=5896):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _ad = a0 + 18 + (((d2 & 0xFFFF) ^ 0x8000) - 0x8000)
     _d = rl(_ad)
-    _r = _d + 1320747013
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 1320747013) & 0xFFFFFFFF
+    C = _r < _d; X = C
     wl(_ad, _r)
     return 0x80001710
 
@@ -9822,9 +9826,8 @@ def f_0029A8(d0, d1, d2, d3, d4, a6):
     a1 = 0x014E00
     _s = a1
     _d = d1
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     d1 = _r
     d3 = d3 & 0xFFFF0000 | rw(a6 + 30)
     while True:
@@ -10031,9 +10034,8 @@ def f_002A7C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X):
         a2 = 0x014E00
         _s = a2
         _d = d2
-        _r = _d + _s
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + _s) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d2 = _r
         wl(0x1082CA + (((d1 & 0xFFFF) ^ 0x8000) - 0x8000), d2)
         ww(0x1082CE + (((d1 & 0xFFFF) ^ 0x8000) - 0x8000), 1)
@@ -10126,9 +10128,8 @@ def f_002B26(b=11046):
     a2 = 0x014E00
     _s = a2
     _d = d2
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     d2 = _r
     wl(a1 + 2 + (((d1 & 0xFFFF) ^ 0x8000) - 0x8000), d2)
     ww(a1 + 6 + (((d1 & 0xFFFF) ^ 0x8000) - 0x8000), 1)
@@ -10196,9 +10197,8 @@ def f_002B58(b=11096):
         a2 = 0x01CE00
         _s = a2
         _d = d2
-        _r = _d + _s
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + _s) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d2 = _r
         wl(0x1082CA + (((d1 & 0xFFFF) ^ 0x8000) - 0x8000), d2)
         ww(0x1082CE + (((d1 & 0xFFFF) ^ 0x8000) - 0x8000), 1)
@@ -11070,9 +11070,8 @@ def f_003C3C(b=15420):
     a3 = (a3 - 4) & 0xFFFFFFFF
     _ad = a3
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     Z = _r == 0
     wl(_ad, _r)
     a4 = (a4 - 4) & 0xFFFFFFFF
@@ -11083,9 +11082,8 @@ def f_003C3C(b=15420):
     a4 = (a4 - 4) & 0xFFFFFFFF
     _ad = a4
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     Z = _r == 0
     wl(_ad, _r)
     a5 = (a5 - 4) & 0xFFFFFFFF
@@ -11096,9 +11094,8 @@ def f_003C3C(b=15420):
     a5 = (a5 - 4) & 0xFFFFFFFF
     _ad = a5
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     Z = _r == 0
     wl(_ad, _r)
     a6 = (a6 - 4) & 0xFFFFFFFF
@@ -11109,9 +11106,8 @@ def f_003C3C(b=15420):
     a6 = (a6 - 4) & 0xFFFFFFFF
     _ad = a6
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     Z = _r == 0
     wl(_ad, _r)
     a7 = (a7 - 4) & 0xFFFFFFFF
@@ -11122,9 +11118,8 @@ def f_003C3C(b=15420):
     a7 = (a7 - 4) & 0xFFFFFFFF
     _ad = a7
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     Z = _r == 0
     wl(_ad, _r)
     _ad = a0 + 20648
@@ -13603,7 +13598,7 @@ def f_013C00(d0, d1, d2, d3, d4, d5, d6, d7, a0):
     d5 &= 0xFFFF00FF
     d5 = d5 & 0xFFFF0000 | (d5 + 1) & 0xFFFF
     d7 = ((((d5 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d7 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d7 = ((d7 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d7 = asr32(d7, 8)
     d7 = d7 & 0xFFFF0000 | (d7 + (d3 & 0xFFFF)) & 0xFFFF
     d7 = d7 & 0xFFFF0000 | (((d7 & 0xFFFF) << 7) & 0xFFFF)
     d5 = d5 & 0xFFFF0000 | (d5 - 1) & 0xFFFF
@@ -13614,7 +13609,7 @@ def f_013C00(d0, d1, d2, d3, d4, d5, d6, d7, a0):
     d4 = d4 & 0xFFFF0000 | ((d4 & 0xFFFF) >> 8)
     d4 = d4 & 0xFFFF0000 | (d4 + 1) & 0xFFFF
     d6 = ((((d4 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d6 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d6 = ((d6 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d6 = asr32(d6, 8)
     d6 = d6 & 0xFFFF0000 | (d6 + (d2 & 0xFFFF)) & 0xFFFF
     d6 = d6 & 0xFFFF0000 | (((d6 & 0xFFFF) << 7) & 0xFFFF)
     d4 = d4 & 0xFFFF0000 | (a0 & 0xFFFF)
@@ -13685,7 +13680,7 @@ def f_013C0E(d0, d1, d2):
     d2 = d2 & 0xFFFF0000 | (d1 & 0xFFFF)
     a2 = 0x2C07AC
     d1 = (((rw(0x2C07AC + (((d0 & 0xFFFF) ^ 0x8000) - 0x8000))) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
     a2 = 0x2C072C
     d2 = (((rw(0x2C072C + (((d0 & 0xFFFF) ^ 0x8000) - 0x8000))) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     _r, X, N, Z, V, C = sh_asr(d2, 8, 32)
@@ -13899,9 +13894,8 @@ def f_013D4A(d0, a2, X):
             return d0, a2, X, N, Z, V, C
         wl(0x3C0000, d0)
         _d = d0
-        _r = _d + 2097152
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + 2097152) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d0 = _r
         _T[0] += 1
         if _T[0] > LIMIT:
@@ -16684,16 +16678,15 @@ def f_02615A(d0, d1, d2, d3, d4, d5, d6, d7, a1, a6, X, b=0x02615A):
                     d4 = rl(a6 + 138)
                     d5 = d4
                     d3 = (d3 << 1) & 0xFFFFFFFF
-                    d4 = ((d4 ^ 0x80000000) - 0x80000000 >> 2) & 0xFFFFFFFF
+                    d4 = asr32(d4, 2)
                     d4 = (d4 + d3) & 0xFFFFFFFF
                     d5 = (d5 - d4) & 0xFFFFFFFF
                     wl(a6 + 138, d5)
                     d1 = d5
                     _s = rl(a6 + 134)
                     _d = d1
-                    _r = _d + _s
-                    C = _r >> 32; X = C
-                    _r &= 0xFFFFFFFF
+                    _r = (_d + _s) & 0xFFFFFFFF
+                    C = _r < _d; X = C
                     d1 = _r
                     wl(a6 + 134, d1)
                     d1 = (d1 >> 16 | d1 << 16) & 0xFFFFFFFF
@@ -20788,7 +20781,7 @@ def f_02800E(b=0x02800E):
     if M[0x6ECE] != 1:
         d0 = d0 & 0xFFFF0000 | (d2 & 0xFFFF)
         d0 = (((170) ^ 0x8000) - 0x8000) * (((d0 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-        d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+        d0 = asr32(d0, 8)
         d2 = d2 & 0xFFFF0000 | (d0 & 0xFFFF)
         return
     _d = (M[0x6F5E] << 8 | M[0x6F5F])
@@ -20803,7 +20796,7 @@ def f_02800E(b=0x02800E):
         return 0x80028022
     d0 = d0 & 0xFFFF0000 | (d2 & 0xFFFF)
     d0 = (((170) ^ 0x8000) - 0x8000) * (((d0 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d0 = asr32(d0, 8)
     d2 = d2 & 0xFFFF0000 | (d0 & 0xFFFF)
     return
 
@@ -23995,9 +23988,8 @@ def f_02935C(b=0x02935C):
     wl(a6 + 112, a1)
     _ad = a6 + 112
     _d = rl(_ad)
-    _r = _d + 2
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 2) & 0xFFFFFFFF
+    C = _r < _d; X = C
     wl(_ad, _r)
     a1 = (a1 + 10) & 0xFFFFFFFF
     wl(a6 + 60, a1)
@@ -36219,9 +36211,8 @@ def f_030058(d4, d6, a0, a6):
     d4 |= 0x41F90029
     _s = rl(a0)
     _d = d6
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     d6 = _r
     X, N, Z, V, C = f_030060(a0, a6, X)
     return d4, d6, X, N, Z, V, C
@@ -42068,9 +42059,8 @@ def f_0330C0(d2, d5, a6):
     _s = d2
     _ad = a6 + 64 + (((d5 & 0xFFFF) ^ 0x8000) - 0x8000)
     _d = rl(_ad)
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     V = ((_s ^ _r) & (_d ^ _r)) >> 31 & 1
     N = _r >> 31
     Z = _r == 0
@@ -50221,9 +50211,8 @@ def f_03747A(d0, d2, a0, a6):
     _s = d2
     _ad = a6 + 46 + d0
     _d = rl(_ad)
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     wl(_ad, _r)
     _d = d0 & 0xFF
     _r = _d | 58
@@ -62873,13 +62862,10 @@ def f_03CCD2(b=0x03CCD2):
     return pop4()
 
 
-def f_03CD3E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03CD3E(b=0x03CD3E):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03CD42); _r = f_03CCD2()
-    if _r != 0x03CD42 and (_r := settle(_r, 0x03CD42, _s7)) != 0x03CD42: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03CD42 and (_r := settle(_r, 0x03CD42, _s7)) != 0x03CD42: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -62897,7 +62883,7 @@ def f_03CD3E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 0
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -62911,12 +62897,7 @@ def f_03CD3E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_03CD3E(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03CD3E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    return
 
 
 def f_03CD70(b=0x03CD70):
@@ -63031,13 +63012,10 @@ def g_03CE16(b=None):
     X, N, Z, V, C = f_03CE16(a0)
 
 
-def f_03CE22(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03CE22(b=0x03CE22):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03CE26); _r = f_03CCD2()
-    if _r != 0x03CE26 and (_r := settle(_r, 0x03CE26, _s7)) != 0x03CE26: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03CE26 and (_r := settle(_r, 0x03CE26, _s7)) != 0x03CE26: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63055,7 +63033,7 @@ def f_03CE22(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 8
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63069,21 +63047,13 @@ def f_03CE22(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03CE22(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03CE22(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03CE54(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03CE54(b=0x03CE54):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03CE58); _r = f_03CCD2()
-    if _r != 0x03CE58 and (_r := settle(_r, 0x03CE58, _s7)) != 0x03CE58: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03CE58 and (_r := settle(_r, 0x03CE58, _s7)) != 0x03CE58: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63101,7 +63071,7 @@ def f_03CE54(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 8
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63115,21 +63085,13 @@ def f_03CE54(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03CE54(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03CE54(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03CE86(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03CE86(b=0x03CE86):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03CE8A); _r = f_03CCD2()
-    if _r != 0x03CE8A and (_r := settle(_r, 0x03CE8A, _s7)) != 0x03CE8A: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03CE8A and (_r := settle(_r, 0x03CE8A, _s7)) != 0x03CE8A: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63147,7 +63109,7 @@ def f_03CE86(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 8
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63161,21 +63123,13 @@ def f_03CE86(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03CE86(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03CE86(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03CEB8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03CEB8(b=0x03CEB8):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03CEBC); _r = f_03CCD2()
-    if _r != 0x03CEBC and (_r := settle(_r, 0x03CEBC, _s7)) != 0x03CEBC: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03CEBC and (_r := settle(_r, 0x03CEBC, _s7)) != 0x03CEBC: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63193,7 +63147,7 @@ def f_03CEB8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 16
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63207,21 +63161,13 @@ def f_03CEB8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03CEB8(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03CEB8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03CEEA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03CEEA(b=0x03CEEA):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03CEEE); _r = f_03CCD2()
-    if _r != 0x03CEEE and (_r := settle(_r, 0x03CEEE, _s7)) != 0x03CEEE: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03CEEE and (_r := settle(_r, 0x03CEEE, _s7)) != 0x03CEEE: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63240,7 +63186,7 @@ def f_03CEEA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d0 = d0 & 0xFFFFFF00 | 16
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 16
@@ -63255,21 +63201,13 @@ def f_03CEEA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03CEEA(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03CEEA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03CF24(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03CF24(b=0x03CF24):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03CF28); _r = f_03CCD2()
-    if _r != 0x03CF28 and (_r := settle(_r, 0x03CF28, _s7)) != 0x03CF28: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03CF28 and (_r := settle(_r, 0x03CF28, _s7)) != 0x03CF28: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63287,7 +63225,7 @@ def f_03CF24(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 16
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63301,21 +63239,13 @@ def f_03CF24(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03CF24(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03CF24(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D010(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D010(b=0x03D010):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D014); _r = f_03CCD2()
-    if _r != 0x03D014 and (_r := settle(_r, 0x03D014, _s7)) != 0x03D014: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D014 and (_r := settle(_r, 0x03D014, _s7)) != 0x03D014: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63334,7 +63264,7 @@ def f_03D010(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         C = 0
         wb(a0 + 155, _r)
         X, N, Z, V, C = f_03D040(X, N, Z, V, C)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 24
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63349,12 +63279,7 @@ def f_03D010(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     C = 0
     wb(a0 + 155, _r)
     X, N, Z, V, C = f_03D040(X, N, Z, V, C)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_03D010(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D010(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    return
 
 
 def f_03D040(X, N, Z, V, C):
@@ -63366,13 +63291,10 @@ def g_03D040(b=None):
     X, N, Z, V, C = f_03D040(X, N, Z, V, C)
 
 
-def f_03D042(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D042(b=0x03D042):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D046); _r = f_03CCD2()
-    if _r != 0x03D046 and (_r := settle(_r, 0x03D046, _s7)) != 0x03D046: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D046 and (_r := settle(_r, 0x03D046, _s7)) != 0x03D046: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63390,7 +63312,7 @@ def f_03D042(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 24
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63404,21 +63326,13 @@ def f_03D042(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D042(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D042(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D074(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D074(b=0x03D074):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D078); _r = f_03CCD2()
-    if _r != 0x03D078 and (_r := settle(_r, 0x03D078, _s7)) != 0x03D078: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D078 and (_r := settle(_r, 0x03D078, _s7)) != 0x03D078: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63436,7 +63350,7 @@ def f_03D074(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         V = 0
         C = 0
         wb(a0 + 155, _r)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 24
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63450,21 +63364,13 @@ def f_03D074(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     V = 0
     C = 0
     wb(a0 + 155, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D074(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D074(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D0A6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D0A6(b=0x03D0A6):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D0AA); _r = f_03CCD2()
-    if _r != 0x03D0AA and (_r := settle(_r, 0x03D0AA, _s7)) != 0x03D0AA: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D0AA and (_r := settle(_r, 0x03D0AA, _s7)) != 0x03D0AA: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63472,24 +63378,21 @@ def f_03D0A6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         d1 = d1 & 0xFFFFFF00 | 2
         d0 = d0 & 0xFFFFFF00 | 1
         d0 = d0 & 0xFFFFFF00 | (((d0 & 0xFF) << 3) & 0xFF)
-        d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D0C6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return f_03D0C6()
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 1
     d0 = d0 & 0xFFFFFF00 | (((d0 & 0xFF) << 3) & 0xFF)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D0C6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_03D0A6(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D0A6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    return f_03D0C6()
 
 
 def f_03D0C2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
+    global a7
     X = N = Z = V = C = 0
     d1 |= 8
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D0C6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+    _s7 = a7; _r = f_03D0C6()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
@@ -63498,17 +63401,14 @@ def g_03D0C2(b=None):
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D0C2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
 
 
-def f_03D0C6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
+def f_03D0C6(b=0x03D0C6):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     wb(a0 + 152, (d0 & 0xFF))
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D0D8); _r = f_03CCD2()
-    if _r != 0x03D0D8 and (_r := settle(_r, 0x03D0D8, _s7)) != 0x03D0D8: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D0D8 and (_r := settle(_r, 0x03D0D8, _s7)) != 0x03D0D8: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63525,7 +63425,7 @@ def f_03D0C6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         Z = 1
         V = 0
         C = 0
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 3
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63538,21 +63438,13 @@ def f_03D0C6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     Z = 1
     V = 0
     C = 0
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D0C6(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D0C6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D104(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D104(b=0x03D104):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D108); _r = f_03CCD2()
-    if _r != 0x03D108 and (_r := settle(_r, 0x03D108, _s7)) != 0x03D108: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D108 and (_r := settle(_r, 0x03D108, _s7)) != 0x03D108: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63566,10 +63458,8 @@ def f_03D104(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D136); _r = f_03CCD2()
-    if _r != 0x03D136 and (_r := settle(_r, 0x03D136, _s7)) != 0x03D136: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D136 and (_r := settle(_r, 0x03D136, _s7)) != 0x03D136: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63586,7 +63476,7 @@ def f_03D104(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         Z = 1
         V = 0
         C = 0
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 7
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63599,40 +63489,30 @@ def f_03D104(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     Z = 1
     V = 0
     C = 0
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D104(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D104(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D162(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D162(b=0x03D162):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D166); _r = f_03CCD2()
-    if _r != 0x03D166 and (_r := settle(_r, 0x03D166, _s7)) != 0x03D166: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D166 and (_r := settle(_r, 0x03D166, _s7)) != 0x03D166: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     Z = not (_d & 1)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D16C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, Z)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_03D162(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D162(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    return f_03D16C()
 
 
 def f_03D168(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
+    global a7
     X = N = Z = V = C = 0
     _d = d0 & 0xFF
     _r = _d | 58
     Z = _r == 0
     d0 = d0 & 0xFFFFFF00 | _r
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D16C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, Z)
+    _st_279FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6, Z)
+    _s7 = a7; _r = f_03D16C()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
@@ -63641,9 +63521,8 @@ def g_03D168(b=None):
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D168(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
 
 
-def f_03D16C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, Z):
-    global a7
-    X = N = V = C = 0
+def f_03D16C(b=0x03D16C):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     if (not Z):
         d1 = d1 & 0xFFFFFF00 | 2
     else:
@@ -63654,10 +63533,8 @@ def f_03D16C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, Z):
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D194); _r = f_03CCD2()
-    if _r != 0x03D194 and (_r := settle(_r, 0x03D194, _s7)) != 0x03D194: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D194 and (_r := settle(_r, 0x03D194, _s7)) != 0x03D194: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63674,7 +63551,7 @@ def f_03D16C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, Z):
         Z = 1
         V = 0
         C = 0
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 11
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63687,21 +63564,13 @@ def f_03D16C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, Z):
     Z = 1
     V = 0
     C = 0
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D16C(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D16C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, Z)
-
-
-def f_03D1C0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D1C0(b=0x03D1C0):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D1C4); _r = f_03CCD2()
-    if _r != 0x03D1C4 and (_r := settle(_r, 0x03D1C4, _s7)) != 0x03D1C4: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D1C4 and (_r := settle(_r, 0x03D1C4, _s7)) != 0x03D1C4: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63715,25 +63584,18 @@ def f_03D1C0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D1F2); _r = f_03CCD2()
-    if _r != 0x03D1F2 and (_r := settle(_r, 0x03D1F2, _s7)) != 0x03D1F2: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D1F2 and (_r := settle(_r, 0x03D1F2, _s7)) != 0x03D1F2: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
     if _r != 0:
         d1 = d1 & 0xFFFFFF00 | 2
         d0, X, N, Z, V, C = f_03D208(d0, a0, a6)
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0, X, N, Z, V, C = f_03D200(d0, a0, a6)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_03D1C0(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D1C0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    return
 
 
 def f_03D200(d0, a0, a6):
@@ -63768,13 +63630,10 @@ def g_03D208(b=None):
     d0, X, N, Z, V, C = f_03D208(d0, a0, a6)
 
 
-def f_03D21E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D21E(b=0x03D21E):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D222); _r = f_03CCD2()
-    if _r != 0x03D222 and (_r := settle(_r, 0x03D222, _s7)) != 0x03D222: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D222 and (_r := settle(_r, 0x03D222, _s7)) != 0x03D222: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63788,10 +63647,8 @@ def f_03D21E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D250); _r = f_03CCD2()
-    if _r != 0x03D250 and (_r := settle(_r, 0x03D250, _s7)) != 0x03D250: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D250 and (_r := settle(_r, 0x03D250, _s7)) != 0x03D250: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63808,7 +63665,7 @@ def f_03D21E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         Z = 1
         V = 0
         C = 0
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 19
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63821,21 +63678,13 @@ def f_03D21E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     Z = 1
     V = 0
     C = 0
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D21E(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D21E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D27C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D27C(b=0x03D27C):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D280); _r = f_03CCD2()
-    if _r != 0x03D280 and (_r := settle(_r, 0x03D280, _s7)) != 0x03D280: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D280 and (_r := settle(_r, 0x03D280, _s7)) != 0x03D280: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63849,10 +63698,8 @@ def f_03D27C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D2AE); _r = f_03CCD2()
-    if _r != 0x03D2AE and (_r := settle(_r, 0x03D2AE, _s7)) != 0x03D2AE: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D2AE and (_r := settle(_r, 0x03D2AE, _s7)) != 0x03D2AE: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63869,7 +63716,7 @@ def f_03D27C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         Z = 1
         V = 0
         C = 0
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 23
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63882,21 +63729,13 @@ def f_03D27C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     Z = 1
     V = 0
     C = 0
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D27C(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D27C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D2DA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D2DA(b=0x03D2DA):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D2DE); _r = f_03CCD2()
-    if _r != 0x03D2DE and (_r := settle(_r, 0x03D2DE, _s7)) != 0x03D2DE: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D2DE and (_r := settle(_r, 0x03D2DE, _s7)) != 0x03D2DE: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63910,10 +63749,8 @@ def f_03D2DA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D30C); _r = f_03CCD2()
-    if _r != 0x03D30C and (_r := settle(_r, 0x03D30C, _s7)) != 0x03D30C: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D30C and (_r := settle(_r, 0x03D30C, _s7)) != 0x03D30C: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63930,7 +63767,7 @@ def f_03D2DA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         Z = 1
         V = 0
         C = 0
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 27
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -63943,21 +63780,13 @@ def f_03D2DA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     Z = 1
     V = 0
     C = 0
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_03D2DA(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D2DA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
-
-
-def f_03D338(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
+def f_03D338(b=0x03D338):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; push4(0x03D33C); _r = f_03CCD2()
-    if _r != 0x03D33C and (_r := settle(_r, 0x03D33C, _s7)) != 0x03D33C: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D33C and (_r := settle(_r, 0x03D33C, _s7)) != 0x03D33C: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63971,10 +63800,8 @@ def f_03D338(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     _r = rb(a6 + 122)
     wb(a0 + 154, _r)
     wb(a0 + 155, 0)
-    _st_79FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6)
     _s7 = a7; push4(0x03D36A); _r = f_03CCD2()
-    if _r != 0x03D36A and (_r := settle(_r, 0x03D36A, _s7)) != 0x03D36A: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x03D36A and (_r := settle(_r, 0x03D36A, _s7)) != 0x03D36A: return _r
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -63991,7 +63818,7 @@ def f_03D338(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
         Z = 1
         V = 0
         C = 0
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        return
     d1 = d1 & 0xFFFFFF00 | 0
     d0 = d0 & 0xFFFFFF00 | 31
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFF), 3, 8)
@@ -64004,12 +63831,7 @@ def f_03D338(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     Z = 1
     V = 0
     C = 0
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_03D338(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_03D338(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    return
 
 
 def f_03D3DE(b=0x03D3DE):
@@ -73623,7 +73445,7 @@ def f_0420A4(d0, d1, d2, a6):
     if ((d0 & 0xFFFF) ^ 0x8000) > (256 ^ 0x8000):
         d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
         d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-        d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+        d1 = asr32(d1, 8)
         _r, X, N, Z, V, C = sh_asr(d2, 8, 32)
         d2 = _r
         ww(a6 + 42, (d1 & 0xFFFF))
@@ -73637,7 +73459,7 @@ def f_0420A4(d0, d1, d2, a6):
     d0 = d0 & 0xFFFF0000 | 256
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
     _r, X, N, Z, V, C = sh_asr(d2, 8, 32)
     d2 = _r
     ww(a6 + 42, (d1 & 0xFFFF))
@@ -75833,10 +75655,10 @@ def f_0434F8():
     d2 = (M[0x817E] << 24 | M[0x817F] << 16 | M[0x8180] << 8 | M[0x8181])
     d3 = d2
     if (d3 ^ 0x80000000) >= (16384 ^ 0x80000000):
-        d3 = ((d3 ^ 0x80000000) - 0x80000000 >> 3) & 0xFFFFFFFF
+        d3 = asr32(d3, 3)
     else:
         if not ((d3 ^ 0x80000000) > (4294950912 ^ 0x80000000)):
-            d3 = ((d3 ^ 0x80000000) - 0x80000000 >> 3) & 0xFFFFFFFF
+            d3 = asr32(d3, 3)
     d3 = (d3 + d1) & 0xFFFFFFFF
     d2 = (d2 - d3) & 0xFFFFFFFF
     _w = d2
@@ -76100,12 +75922,11 @@ def f_04374C(d0, d2, d4, d5, d6):
     d6 = d6 & 0xFFFF0000 | 0
     d7 = d0
     d7 = (d7 + d2) & 0xFFFFFFFF
-    d7 = ((d7 ^ 0x80000000) - 0x80000000 >> 1) & 0xFFFFFFFF
+    d7 = asr32(d7, 1)
     d7 = (d7 - d4) & 0xFFFFFFFF
     _d = d7
-    _r = _d + 65536
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 65536) & 0xFFFFFFFF
+    C = _r < _d; X = C
     d7 = _r
     if d7 < 131072:
         d0 = 0
@@ -76115,12 +75936,11 @@ def f_04374C(d0, d2, d4, d5, d6):
     d2 = (d2 - d6) & 0xFFFFFFFF
     a7 = (a7 - 4) & 0xFFFFFFFF
     ww((a7) + 2, d7 & 0xFFFF); ww(a7, d7 >> 16)
-    d7 = ((d7 ^ 0x80000000) - 0x80000000 >> 1) & 0xFFFFFFFF
+    d7 = asr32(d7, 1)
     _p = a7; a7 = (_p + 4) & 0xFFFFFFFF
     _s = rl(_p)
     _d = d7
-    _r = _d + _s
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
     N = _r >> 31
     d7 = _r
     if N:
@@ -76135,7 +75955,7 @@ def f_04374C(d0, d2, d4, d5, d6):
                 d7 = d0
         else:
             d7 = 0
-    d7 = ((d7 ^ 0x80000000) - 0x80000000 >> 4) & 0xFFFFFFFF
+    d7 = asr32(d7, 4)
     d2 = 524288
     if not ((d7 ^ 0x80000000) <= (d2 ^ 0x80000000)):
         d7 = d2
@@ -76627,6 +76447,30 @@ def f_043870(b=0x043870):
     return 0x8004380C
 
 
+def f_043874(b=0x043874):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    a0 = (a1 + 4) & 0xFFFFFFFF
+    _w = a0
+    M[0x815C] = _w >> 24; M[0x815D] = _w >> 16 & 255; M[0x815E] = _w >> 8 & 255; M[0x815F] = _w & 255
+    _r = rw(a1 + 2)
+    _w = _r
+    M[0x6F5C] = _w >> 8; M[0x6F5D] = _w & 255
+    _r = (M[0x6F5C] << 8 | M[0x6F5D])
+    _w = _r
+    M[0x8172] = _w >> 8; M[0x8173] = _w & 255
+    _r = (M[0x6F50] << 8 | M[0x6F51])
+    _w = _r
+    M[0x8174] = _w >> 8; M[0x8175] = _w & 255
+    _r = (M[0x6F58] << 8 | M[0x6F59])
+    _w = _r
+    M[0x8176] = _w >> 8; M[0x8177] = _w & 255
+    _T[0] += 1
+    if _T[0] > LIMIT:
+        _r = watchdog(0x04380C)
+        if _r != 0x04380C: return JUMP | _r
+    return 0x8004380C
+
+
 def f_043BC6(b=0x043BC6):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _p = a7; a7 = (_p + 4) & 0xFFFFFFFF
@@ -76659,7 +76503,7 @@ def f_043BC6(b=0x043BC6):
         d5 = d5 & 0xFFFF0000 | (M[0x816C] << 8 | M[0x816D])
         d5 = d5 & 0xFFFF0000 | (d5 - (M[0x6F50] << 8 | M[0x6F51])) & 0xFFFF
         d4 = ((((d5 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d4 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-        d4 = ((d4 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+        d4 = asr32(d4, 8)
         d2 = d2 & 0xFFFF0000 | (d2 + (d4 & 0xFFFF)) & 0xFFFF
         d3 = d3 & 0xFFFF0000 | (d3 + (d4 & 0xFFFF)) & 0xFFFF
     d0, d1, d2, d3, d4 = f_043E3A(d0, d1, d2, d3, d4)
@@ -79685,9 +79529,8 @@ def f_044EB8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z
         wb(41, _r)
         _s = rl(a0)
         _d = d0
-        _r = _d + _s
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + _s) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d0 = _r
         d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_044E96(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a6, X)
         return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
@@ -84511,8 +84354,7 @@ def f_04738A(b=0x04738A):
                     d0, d1, d2, d3, d4, d5, a1 = f_047822(d0, d1, d2, d3, d4, d5, a1)
                     _ad = a6 + 60
                     _d = rl(_ad)
-                    _r = _d + 1
-                    _r &= 0xFFFFFFFF
+                    _r = (_d + 1) & 0xFFFFFFFF
                     wl(_ad, _r)
                     _ad = a6 + 34
                     _d = rw(_ad)
@@ -84942,9 +84784,8 @@ def f_0477FC(d0, d1, d2, d3, d4, d5, a1, a2, X):
         d1, d2, d3, d4, d5, a1, X, N, Z, V, C = f_0477D4(d0, d1, d2, d3, d4, d5, a1)
         d0 = a4
         _d = d0
-        _r = _d + 32
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + 32) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d0 = _r
         a4 = d0
         _T[0] += 1
@@ -85002,9 +84843,8 @@ def f_04784C(d0, d1, d2, d3, d4, d5, a1, a2, X):
         d0, d1, d2, d3, d4, d5, a1 = f_047822(d0, d1, d2, d3, d4, d5, a1)
         d0 = a4
         _d = d0
-        _r = _d + 64
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + 64) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d0 = _r
         a4 = d0
         _T[0] += 1
@@ -85056,9 +84896,8 @@ def f_047888(d0, d1, d2, d3, d4, d5, a1, a2, X):
         d0, d1, d2, d3, d4, d5, a1, X, N, Z, V, C = f_047872(d0, d1, d2, d3, d4, d5, a1)
         d0 = a4
         _d = d0
-        _r = _d + 64
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + 64) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d0 = _r
         a4 = d0
         _T[0] += 1
@@ -85082,9 +84921,8 @@ def f_0478CA(d0, d1, a1):
             ww(_a, d0 & 0xFFFF); _a += 2
             ww(_a, d1 & 0xFFFF); _a += 2
             _d = d0
-            _r = _d + 32
-            C = _r >> 32; X = C
-            _r &= 0xFFFFFFFF
+            _r = (_d + 32) & 0xFFFFFFFF
+            C = _r < _d; X = C
             d0 = _r
             d1 = d1 & 0xFFFF0000 | 0
             _p = a1; a1 = (_p + 1) & 0xFFFFFFFF
@@ -87901,8 +87739,8 @@ def f_048BCA(d0, d1, d2, d3, d4, d5, d6, d7, a3, a4, a6):
     d2 = d2 & 0xFFFF0000 | rw(0x2C072C + (((d3 & 0xFFFF) ^ 0x8000) - 0x8000))
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
+    d2 = asr32(d2, 8)
     ww(a6 + 40, (d1 & 0xFFFF))
     ww(a6 + 42, (d2 & 0xFFFF))
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_048C04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6)
@@ -89207,9 +89045,8 @@ def f_049418(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6):
     d0 = d0 & 0xFFFF0000 | (((d0 & 0xFFFF) << 2) & 0xFFFF)
     _s = a0
     _d = d0
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     d0 = _r
     wl(a6 + 92, d0)
     a1 = 0x048B56
@@ -101214,8 +101051,7 @@ def f_050140(a0, a2, a6):
     a6 = (a6 - 4) & 0xFFFFFFFF
     _ad = a6
     _d = rl(_ad)
-    _r = _d + 5
-    _r &= 0xFFFFFFFF
+    _r = (_d + 5) & 0xFFFFFFFF
     wl(_ad, _r)
     a0, a6, X, N, Z, V, C = f_050142(a0, a2, a6)
     return a0, a6, X, N, Z, V, C
@@ -105428,9 +105264,8 @@ def f_051F02(d0, a0):
         wl(0x3C0000, d0)
         _s = d1
         _d = d0
-        _r = _d + _s
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + _s) & 0xFFFFFFFF
+        C = _r < _d; X = C
         V = ((_s ^ _r) & (_d ^ _r)) >> 31 & 1
         N = _r >> 31
         Z = _r == 0
@@ -117177,6 +117012,7 @@ def g_058196(b=None):
 
 
 def f_0583CC(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6):
+    global a7
     X = N = Z = V = C = 0
     d0, d6, d7, a4, X, N, Z, V, C = f_05E9B6(d0, d6, d7)
     _d = d0 & 0xFF
@@ -117194,7 +117030,10 @@ def f_0583CC(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6):
     V = 0
     C = 0
     wl(a6, _r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_0583EC(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    _st_DDFFF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    _s7 = a7; _r = f_0583EC()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
@@ -117203,29 +117042,19 @@ def g_0583CC(b=None):
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_0583CC(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6)
 
 
-def f_0583EC(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C):
-    global a7
-    Z = 0
+def f_0583EC(b=0x0583EC):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a5, X, N, Z, V, C = f_02783A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a4, X, N, Z, V, C = f_056B92(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a4, a6)
-    _st_FDFB(d0, d1, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X)
     _s7 = a7; push4(0x0583FC); _r = f_028D70()
-    if _r != 0x0583FC and (_r := settle(_r, 0x0583FC, _s7)) != 0x0583FC: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, C = _ld_8FFFF()
+    if _r != 0x0583FC and (_r := settle(_r, 0x0583FC, _s7)) != 0x0583FC: return _r
     if not ((not C)):
         a1 = 0x058144
         wl(a6, a1)
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, X, N, Z, V, C = f_049FD0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X)
-    _st_C60F(d0, d1, d2, d3, a1, a2, a6, X)
     _s7 = a7; _r = f_056E1E()
-    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-    d0, d1, d2, d3, a0, a1, a2, a6, X, N, Z, V, C = _ld_FC70F()
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_0583EC(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_0583EC(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
+    return
 
 
 def f_058412(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X):
@@ -119010,6 +118839,7 @@ def g_0590CA(b=None):
 
 
 def f_059146(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X):
+    global a7
     N = Z = V = C = 0
     _ad = a6 + 114
     _d = rb(_ad)
@@ -119026,7 +118856,10 @@ def f_059146(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X):
     V = 0
     C = 0
     wl(a6, _r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_059168(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, V, C)
+    _st_DFFFF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, V, C)
+    _s7 = a7; _r = f_059168()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
@@ -119035,15 +118868,12 @@ def g_059146(b=None):
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_059146(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X)
 
 
-def f_059168(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, V, C):
-    global a7
-    Z = 0
+def f_059168(b=0x059168):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, X = f_056ACC(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a4, X, N, Z, V, C = f_056B92(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a4, a6)
-    _st_FDFB(d0, d1, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X)
     _s7 = a7; push4(0x059176); _r = f_028D70()
-    if _r != 0x059176 and (_r := settle(_r, 0x059176, _s7)) != 0x059176: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6 = _ld_7FFF()
+    if _r != 0x059176 and (_r := settle(_r, 0x059176, _s7)) != 0x059176: return _r
     _ad = a6 + 114
     _d = rb(_ad)
     _r = _d & 1
@@ -119073,16 +118903,9 @@ def f_059168(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, V
         a1 = 0x059228
         wl(a6, a1)
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, X, N, Z, V, C = f_049FD0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X)
-    _st_C60F(d0, d1, d2, d3, a1, a2, a6, X)
     _s7 = a7; _r = f_056E1E()
-    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-    d0, d1, d2, d3, a0, a1, a2, a6, X, N, Z, V, C = _ld_FC70F()
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_059168(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_059168(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, V, C)
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
+    return
 
 
 def f_0591C8(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X):
@@ -119176,6 +118999,7 @@ def g_05923A(b=None):
 
 
 def f_05925A(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X):
+    global a7
     N = Z = V = C = 0
     a0 = 0x2B5D58
     X, N, Z, V, C = f_028CD4(a0, a6, X)
@@ -119187,7 +119011,10 @@ def f_05925A(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X):
     ww(a6 + 44, 0)
     a1 = 0x05928C
     wl(a6, a1)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_05928C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    _st_7FFF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    _s7 = a7; _r = f_05928C()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
@@ -119196,29 +119023,19 @@ def g_05925A(b=None):
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_05925A(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X)
 
 
-def f_05928C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
-    global a7
-    X = N = Z = V = C = 0
+def f_05928C(b=0x05928C):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, X, N, Z, V, C = f_02831E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6)
     wb(a6 + 120, (255 if C else 0))
     if not ((not C)):
         a1 = 0x0592F6
         wl(a6, a1)
-    _st_FDFB(d0, d1, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X)
     _s7 = a7; push4(0x0592A6); _r = f_028D70()
-    if _r != 0x0592A6 and (_r := settle(_r, 0x0592A6, _s7)) != 0x0592A6: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X = _ld_FFFF()
+    if _r != 0x0592A6 and (_r := settle(_r, 0x0592A6, _s7)) != 0x0592A6: return _r
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, X, N, Z, V, C = f_049FD0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X)
-    _st_C60F(d0, d1, d2, d3, a1, a2, a6, X)
     _s7 = a7; _r = f_056E1E()
-    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-    d0, d1, d2, d3, a0, a1, a2, a6, X, N, Z, V, C = _ld_FC70F()
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_05928C(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_05928C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
+    return
 
 
 def f_0592B2(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, X):
@@ -122469,7 +122286,7 @@ def f_05AAA6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, X, b=0x05AAA6):
                     N = d6 >> 31
                     d3 = d3 & 0xFFFFFF00 | (255 if (not N) else 0)
                     d6 = (d6 + d3) & 0xFFFFFFFF
-                    d6 = ((d6 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+                    d6 = asr32(d6, 8)
                     d7 = (d7 >> 16 | d7 << 16) & 0xFFFFFFFF
                     d1 = (d1 >> 16 | d1 << 16) & 0xFFFFFFFF
                     d1 = ((((d7 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
@@ -122673,7 +122490,7 @@ def f_05AAAA(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, X, b=0x05AAAA):
                 N = d6 >> 31
                 d3 = d3 & 0xFFFFFF00 | (255 if (not N) else 0)
                 d6 = (d6 + d3) & 0xFFFFFFFF
-                d6 = ((d6 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+                d6 = asr32(d6, 8)
                 d7 = (d7 >> 16 | d7 << 16) & 0xFFFFFFFF
                 d1 = (d1 >> 16 | d1 << 16) & 0xFFFFFFFF
                 d1 = ((((d7 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
@@ -122882,7 +122699,7 @@ def f_05AAAE(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, X, b=0x05AAAE):
                     N = d6 >> 31
                     d3 = d3 & 0xFFFFFF00 | (255 if (not N) else 0)
                     d6 = (d6 + d3) & 0xFFFFFFFF
-                    d6 = ((d6 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+                    d6 = asr32(d6, 8)
                     d7 = (d7 >> 16 | d7 << 16) & 0xFFFFFFFF
                     d1 = (d1 >> 16 | d1 << 16) & 0xFFFFFFFF
                     d1 = ((((d7 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
@@ -123094,7 +122911,7 @@ def f_05AAB2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, X, b=0x05AAB2):
                 N = d6 >> 31
                 d3 = d3 & 0xFFFFFF00 | (255 if (not N) else 0)
                 d6 = (d6 + d3) & 0xFFFFFFFF
-                d6 = ((d6 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+                d6 = asr32(d6, 8)
                 d7 = (d7 >> 16 | d7 << 16) & 0xFFFFFFFF
                 d1 = (d1 >> 16 | d1 << 16) & 0xFFFFFFFF
                 d1 = ((((d7 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
@@ -123714,9 +123531,8 @@ def f_05B400(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
                 wl(a4, d7)
                 _s = d6
                 _d = d7
-                _r = _d + _s
-                C = _r >> 32; X = C
-                _r &= 0xFFFFFFFF
+                _r = (_d + _s) & 0xFFFFFFFF
+                C = _r < _d; X = C
                 d7 = _r
                 _T[0] += 1
                 if _T[0] > LIMIT:
@@ -123808,9 +123624,8 @@ def f_05B400(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
             wl(a4, d7)
             _s = d6
             _d = d7
-            _r = _d + _s
-            C = _r >> 32; X = C
-            _r &= 0xFFFFFFFF
+            _r = (_d + _s) & 0xFFFFFFFF
+            C = _r < _d; X = C
             d7 = _r
             _T[0] += 1
             if _T[0] > LIMIT:
@@ -124298,6 +124113,34 @@ def g_05B5F4(b=None):
 
 def f_05B5F8(d0, d4, d5, d6, d7, a3, a4, a6):
     X = N = Z = V = C = 0
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B606(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05B5F8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B5F8(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05B5FC(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
+    _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(_p)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B606(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05B5FC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B5FC(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05B606(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
     _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(_p)
     wl(a4, d7)
@@ -124308,9 +124151,9 @@ def f_05B5F8(d0, d4, d5, d6, d7, a3, a4, a6):
     return d5, d6, d7, a6, X, N, Z, V, C
 
 
-def g_05B5F8(b=None):
+def g_05B606(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d5, d6, d7, a6, X, N, Z, V, C = f_05B5F8(d0, d4, d5, d6, d7, a3, a4, a6)
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B606(d0, d4, d5, d6, d7, a3, a4, a6)
 
 
 def f_05B610(d0, d4, d5, d6, d7, a3, a4, a6):
@@ -125172,6 +125015,34 @@ def g_05B7FA(b=None):
 
 def f_05B7FE(d0, d4, d5, d6, d7, a3, a4, a6):
     X = N = Z = V = C = 0
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B80C(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05B7FE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B7FE(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05B802(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
+    a6 = (a6 - 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(a6)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B80C(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05B802(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B802(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05B80C(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
     a6 = (a6 - 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(a6)
     wl(a4, d7)
@@ -125182,9 +125053,9 @@ def f_05B7FE(d0, d4, d5, d6, d7, a3, a4, a6):
     return d5, d6, d7, a6, X, N, Z, V, C
 
 
-def g_05B7FE(b=None):
+def g_05B80C(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d5, d6, d7, a6, X, N, Z, V, C = f_05B7FE(d0, d4, d5, d6, d7, a3, a4, a6)
+    d5, d6, d7, a6, X, N, Z, V, C = f_05B80C(d0, d4, d5, d6, d7, a3, a4, a6)
 
 
 def f_05B816(d0, d4, d5, d6, d7, a3, a4, a6):
@@ -125865,6 +125736,22 @@ def f_05BA00(b=0x05BA00):
 
 
 def f_05BA04(b=0x05BA04):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    return 0x8005BA12
+
+
+def f_05BA08(b=0x05BA08):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(_p)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    return 0x8005BA12
+
+
+def f_05BA12(b=0x05BA12):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(_p)
@@ -127995,6 +127882,22 @@ def f_05BD0A(b=0x05BD0A):
 
 def f_05BD0E(b=0x05BD0E):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    return 0x8005BD1C
+
+
+def f_05BD12(b=0x05BD12):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    a6 = (a6 - 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(a6)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    return 0x8005BD1C
+
+
+def f_05BD1C(b=0x05BD1C):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     a6 = (a6 - 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(a6)
     wl(a4, d7)
@@ -129179,58 +129082,212 @@ def f_05BEE8(d0, d4, d6, d7, a3, a4):
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BEEE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BEE8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BEE8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BEEE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BEF6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BEEE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BEEE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BEF6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BEFE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BEF6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BEF6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BEFE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF06(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BEFE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BEFE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF06(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF0E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF06(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF06(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF0E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF16(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF0E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF0E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF16(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF1E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF16(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF16(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF1E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF26(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF1E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF1E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF26(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF2E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF26(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF26(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF2E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF36(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF2E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF2E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF36(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF3E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF36(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF36(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF3E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF46(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF3E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF3E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF46(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05BF4E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF46(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF46(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF4E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
     wl(a4, d7)
     d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, X, N, Z, V, C = f_05BF56(d0, d6, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05BF4E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05BF4E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05BF56(d0, d6, a3, a4):
+    X = N = Z = V = C = 0
     d6 = d6 & 0xFFFF0000 | 33793
     d6 = d6 & 0xFFFF0000 | (d6 + (d0 & 0xFFFF)) & 0xFFFF
     d6 = (d6 >> 16 | d6 << 16) & 0xFFFFFFFF
@@ -129250,12 +129307,12 @@ def f_05BEE8(d0, d4, d6, d7, a3, a4):
     V = 0
     C = 0
     wl(a4, _r)
-    return d5, d6, d7, X, N, Z, V, C
+    return d5, d6, X, N, Z, V, C
 
 
-def g_05BEE8(b=None):
+def g_05BF56(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d5, d6, d7, X, N, Z, V, C = f_05BEE8(d0, d4, d6, d7, a3, a4)
+    d5, d6, X, N, Z, V, C = f_05BF56(d0, d6, a3, a4)
 
 
 def f_05BF76(b=0x05BF76):
@@ -129726,6 +129783,34 @@ def g_05C03C(b=None):
 
 def f_05C040(d0, d4, d5, d6, d7, a3, a4, a6):
     X = N = Z = V = C = 0
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C04E(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05C040(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C040(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05C044(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
+    _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(_p)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C04E(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05C044(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C044(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05C04E(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
     _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(_p)
     wl(a4, d7)
@@ -129736,9 +129821,9 @@ def f_05C040(d0, d4, d5, d6, d7, a3, a4, a6):
     return d5, d6, d7, a6, X, N, Z, V, C
 
 
-def g_05C040(b=None):
+def g_05C04E(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d5, d6, d7, a6, X, N, Z, V, C = f_05C040(d0, d4, d5, d6, d7, a3, a4, a6)
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C04E(d0, d4, d5, d6, d7, a3, a4, a6)
 
 
 def f_05C058(d0, d4, d5, d6, d7, a3, a4, a6):
@@ -130602,6 +130687,34 @@ def g_05C248(b=None):
 
 def f_05C24C(d0, d4, d5, d6, d7, a3, a4, a6):
     X = N = Z = V = C = 0
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C25A(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05C24C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C24C(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05C250(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
+    a6 = (a6 - 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(a6)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C25A(d0, d4, d5, d6, d7, a3, a4, a6)
+    return d5, d6, d7, a6, X, N, Z, V, C
+
+
+def g_05C250(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C250(d0, d4, d5, d6, d7, a3, a4, a6)
+
+
+def f_05C25A(d0, d4, d5, d6, d7, a3, a4, a6):
+    X = N = Z = V = C = 0
     a6 = (a6 - 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(a6)
     wl(a4, d7)
@@ -130612,9 +130725,9 @@ def f_05C24C(d0, d4, d5, d6, d7, a3, a4, a6):
     return d5, d6, d7, a6, X, N, Z, V, C
 
 
-def g_05C24C(b=None):
+def g_05C25A(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d5, d6, d7, a6, X, N, Z, V, C = f_05C24C(d0, d4, d5, d6, d7, a3, a4, a6)
+    d5, d6, d7, a6, X, N, Z, V, C = f_05C25A(d0, d4, d5, d6, d7, a3, a4, a6)
 
 
 def f_05C264(d0, d4, d5, d6, d7, a3, a4, a6):
@@ -131298,6 +131411,22 @@ def f_05C454(b=0x05C454):
 
 def f_05C458(b=0x05C458):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    return 0x8005C466
+
+
+def f_05C45C(b=0x05C45C):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(_p)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    return 0x8005C466
+
+
+def f_05C466(b=0x05C466):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _p = a6; a6 = (_p + 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(_p)
     wl(a4, d7)
@@ -131649,6 +131778,1656 @@ def f_05C592(b=0x05C592):
     return JUMP | (0x05C5A8 + (((d6 & 0xFFFF) ^ 0x8000) - 0x8000)) & 0xFFFFFF
 
 
+def f_05C5A8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5AA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5A8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5A8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5AA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5AC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5AA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5AA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5AC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5AE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5AC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5AC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5AE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5B0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5AE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5AE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5B0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5B2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5B0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5B0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5B2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5B4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5B2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5B2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5B4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5B6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5B4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5B4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5B6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5B8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5B6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5B6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5B8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5BA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5B8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5B8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5BA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5BC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5BA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5BA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5BC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5BE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5BC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5BC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5BE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5C0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5BE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5BE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5C0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5C2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5C0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5C0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5C2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5C4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5C2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5C2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5C4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5C6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5C4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5C4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5C6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5C8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5C6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5C6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5C8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5CA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5C8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5C8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5CA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5CC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5CA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5CA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5CC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5CE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5CC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5CC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5CE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5D0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5CE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5CE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5D0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5D2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5D0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5D0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5D2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5D4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5D2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5D2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5D4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5D6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5D4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5D4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5D6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5D8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5D6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5D6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5D8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5DA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5D8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5D8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5DA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5DC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5DA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5DA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5DC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5DE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5DC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5DC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5DE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5E0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5DE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5DE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5E0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5E2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5E0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5E0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5E2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5E4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5E2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5E2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5E4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5E6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5E4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5E4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5E6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5E8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5E6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5E6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5E8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5EA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5E8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5E8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5EA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5EC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5EA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5EA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5EC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5EE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5EC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5EC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5EE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5F0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5EE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5EE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5F0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5F2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5F0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5F0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5F2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5F4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5F2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5F2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5F4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5F6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5F4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5F4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5F6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5F8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5F6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5F6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5F8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5FA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5F8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5F8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5FA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C5FC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5FA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5FA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5FC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C5FE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5FC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5FC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C5FE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C600(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C5FE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C5FE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C600(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C602(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C600(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C600(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C602(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C604(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C602(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C602(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C604(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C606(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C604(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C604(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C606(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C608(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C606(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C606(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C608(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C60A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C608(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C608(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C60A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C60C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C60A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C60A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C60C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C60E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C60C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C60C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C60E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C610(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C60E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C60E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C610(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C612(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C610(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C610(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C612(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C614(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C612(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C612(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C614(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C616(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C614(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C614(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C616(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C618(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C616(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C616(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C618(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C61A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C618(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C618(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C61A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C61C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C61A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C61A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C61C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C61E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C61C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C61C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C61E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C620(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C61E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C61E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C620(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C622(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C620(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C620(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C622(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C624(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C622(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C622(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C624(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C626(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C624(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C624(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C626(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C628(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C626(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C626(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C628(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C62A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C628(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C628(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C62A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C62C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C62A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C62A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C62C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C62E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C62C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C62C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C62E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C630(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C62E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C62E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C630(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C632(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C630(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C630(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C632(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C634(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C632(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C632(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C634(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C636(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C634(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C634(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C636(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C638(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C636(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C636(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C638(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C63A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C638(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C638(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C63A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C63C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C63A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C63A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C63C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C63E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C63C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C63C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C63E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C640(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C63E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C63E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C640(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C642(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C640(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C640(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C642(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C644(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C642(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C642(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C644(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C646(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C644(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C644(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C646(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C648(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C646(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C646(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C648(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C64A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C648(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C648(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C64A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C64C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C64A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C64A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C64C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C64E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C64C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C64C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C64E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C650(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C64E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C64E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C650(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C652(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C650(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C650(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C652(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C654(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C652(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C652(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C654(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C656(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C654(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C654(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C656(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C658(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C656(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C656(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C658(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C65A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C658(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C658(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C65A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C65C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C65A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C65A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C65C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C65E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C65C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C65C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C65E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C660(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C65E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C65E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C660(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C662(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C660(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C660(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C662(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C664(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C662(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C662(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C664(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C666(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C664(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C664(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C666(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C668(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C666(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C666(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C668(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C66A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C668(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C668(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C66A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C66C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C66A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C66A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C66C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C66E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C66C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C66C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C66E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C670(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C66E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C66E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C670(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C672(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C670(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C670(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C672(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C674(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C672(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C672(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C674(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C676(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C674(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C674(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C676(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C678(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C676(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C676(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C678(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C67A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C678(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C678(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C67A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C67C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C67A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C67A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C67C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C67E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C67C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C67C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C67E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C680(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C67E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C67E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C680(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C682(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C680(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C680(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C682(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C684(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C682(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C682(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C684(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C686(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C684(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C684(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C686(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C688(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C686(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C686(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C688(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C68A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C688(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C688(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C68A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C68C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C68A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C68A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C68C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C68E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C68C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C68C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C68E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C690(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C68E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C68E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C690(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C692(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C690(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C690(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C692(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C694(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C692(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C692(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C694(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C696(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C694(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C694(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C696(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C698(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C696(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C696(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C698(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C69A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C698(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C698(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C69A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C69C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C69A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C69A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C69C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C69E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C69C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C69C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C69E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, X, N, Z, V, C = f_05C6A0(d0, d6, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C69E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C69E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C6A0(d0, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | 33793
+    d5, d6, X, N, Z, V, C = f_05C6A4(d0, d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C6A0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C6A0(d0, d6, a3, a4)
+
+
+def f_05C6A4(d0, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | (d6 + (d0 & 0xFFFF)) & 0xFFFF
+    d5, d6, X, N, Z, V, C = f_05C6A6(d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C6A4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C6A4(d0, d6, a3, a4)
+
+
+def f_05C6A6(d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = (d6 >> 16 | d6 << 16) & 0xFFFFFFFF
+    d5, d6, X, N, Z, V, C = f_05C6A8(d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C6A6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C6A6(d6, a3, a4)
+
+
+def f_05C6A8(d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | rw(a3 + 10)
+    d5, d6, X, N, Z, V, C = f_05C6AC(d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C6A8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C6A8(d6, a3, a4)
+
+
+def f_05C6AC(d6, a3, a4):
+    X = N = Z = V = C = 0
+    d5 = 33554432
+    d6, X, N, Z, V, C = f_05C6B2(d5, d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C6AC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C6AC(d6, a3, a4)
+
+
+def f_05C6B2(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d6)
+    d6, X, N, Z, V, C = f_05C6B4(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C6B2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C6B2(d5, d6, a3, a4)
+
+
+def f_05C6B4(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = (d6 - d5) & 0xFFFFFFFF
+    d6, X, N, Z, V, C = f_05C6B6(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C6B4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C6B4(d5, d6, a3, a4)
+
+
+def f_05C6B6(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | rw(a3 + 8)
+    d6, X, N, Z, V, C = f_05C6BA(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C6B6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C6B6(d5, d6, a3, a4)
+
+
+def f_05C6BA(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d6)
+    d6, X, N, Z, V, C = f_05C6BC(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C6BA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C6BA(d5, d6, a3, a4)
+
+
+def f_05C6BC(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    _s = d5
+    _d = d6
+    _r = (_d - _s) & 0xFFFFFFFF
+    C = _s > _d; X = C
+    d6 = _r
+    d6, X, N, Z, V, C = f_05C6BE(d6, a3, a4, X)
+    return d6, X, N, Z, V, C
+
+
+def g_05C6BC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C6BC(d5, d6, a3, a4)
+
+
+def f_05C6BE(d6, a3, a4, X):
+    N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | rw(a3 + 6)
+    X, N, Z, V, C = f_05C6C2(d6, a4, X)
+    return d6, X, N, Z, V, C
+
+
+def g_05C6BE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C6BE(d6, a3, a4, X)
+
+
+def f_05C6C2(d6, a4, X):
+    N = Z = V = C = 0
+    _r = d6
+    N = _r >> 31
+    Z = _r == 0
+    V = 0
+    C = 0
+    wl(a4, _r)
+    X, N, Z, V, C = f_05C6C4(X, N, Z, V, C)
+    return X, N, Z, V, C
+
+
+def g_05C6C2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    X, N, Z, V, C = f_05C6C2(d6, a4, X)
+
+
+def f_05C6C4(X, N, Z, V, C):
+    return X, N, Z, V, C
+
+
+def g_05C6C4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    X, N, Z, V, C = f_05C6C4(X, N, Z, V, C)
+
+
 def f_05C6F0(b=0x05C6F0):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     return 0x8005C8A2
@@ -131800,6 +133579,22 @@ def f_05C764(b=0x05C764):
 
 
 def f_05C768(b=0x05C768):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    return 0x8005C776
+
+
+def f_05C76C(b=0x05C76C):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    a6 = (a6 - 2) & 0xFFFFFFFF
+    d7 = d7 & 0xFFFF0000 | rw(a6)
+    wl(a4, d7)
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    wl(a4, d5)
+    d5 = (d5 + d4) & 0xFFFFFFFF
+    return 0x8005C776
+
+
+def f_05C776(b=0x05C776):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     a6 = (a6 - 2) & 0xFFFFFFFF
     d7 = d7 & 0xFFFF0000 | rw(a6)
@@ -132152,6 +133947,1656 @@ def f_05C8A2(b=0x05C8A2):
     return JUMP | (0x05C8B8 + (((d6 & 0xFFFF) ^ 0x8000) - 0x8000)) & 0xFFFFFF
 
 
+def f_05C8B8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8BA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8B8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8B8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8BA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8BC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8BA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8BA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8BC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8BE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8BC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8BC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8BE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8C0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8BE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8BE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8C0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8C2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8C0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8C0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8C2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8C4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8C2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8C2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8C4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8C6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8C4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8C4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8C6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8C8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8C6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8C6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8C8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8CA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8C8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8C8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8CA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8CC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8CA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8CA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8CC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8CE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8CC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8CC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8CE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8D0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8CE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8CE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8D0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8D2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8D0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8D0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8D2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8D4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8D2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8D2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8D4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8D6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8D4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8D4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8D6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8D8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8D6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8D6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8D8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8DA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8D8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8D8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8DA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8DC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8DA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8DA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8DC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8DE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8DC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8DC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8DE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8E0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8DE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8DE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8E0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8E2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8E0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8E0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8E2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8E4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8E2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8E2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8E4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8E6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8E4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8E4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8E6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8E8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8E6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8E6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8E8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8EA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8E8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8E8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8EA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8EC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8EA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8EA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8EC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8EE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8EC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8EC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8EE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8F0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8EE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8EE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8F0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8F2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8F0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8F0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8F2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8F4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8F2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8F2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8F4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8F6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8F4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8F4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8F6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8F8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8F6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8F6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8F8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8FA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8F8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8F8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8FA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C8FC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8FA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8FA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8FC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C8FE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8FC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8FC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C8FE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C900(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C8FE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C8FE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C900(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C902(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C900(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C900(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C902(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C904(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C902(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C902(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C904(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C906(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C904(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C904(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C906(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C908(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C906(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C906(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C908(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C90A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C908(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C908(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C90A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C90C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C90A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C90A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C90C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C90E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C90C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C90C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C90E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C910(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C90E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C90E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C910(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C912(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C910(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C910(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C912(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C914(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C912(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C912(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C914(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C916(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C914(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C914(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C916(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C918(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C916(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C916(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C918(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C91A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C918(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C918(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C91A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C91C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C91A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C91A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C91C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C91E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C91C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C91C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C91E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C920(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C91E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C91E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C920(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C922(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C920(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C920(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C922(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C924(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C922(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C922(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C924(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C926(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C924(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C924(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C926(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C928(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C926(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C926(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C928(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C92A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C928(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C928(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C92A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C92C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C92A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C92A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C92C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C92E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C92C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C92C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C92E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C930(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C92E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C92E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C930(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C932(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C930(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C930(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C932(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C934(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C932(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C932(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C934(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C936(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C934(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C934(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C936(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C938(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C936(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C936(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C938(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C93A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C938(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C938(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C93A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C93C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C93A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C93A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C93C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C93E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C93C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C93C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C93E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C940(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C93E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C93E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C940(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C942(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C940(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C940(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C942(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C944(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C942(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C942(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C944(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C946(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C944(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C944(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C946(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C948(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C946(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C946(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C948(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C94A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C948(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C948(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C94A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C94C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C94A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C94A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C94C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C94E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C94C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C94C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C94E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C950(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C94E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C94E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C950(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C952(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C950(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C950(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C952(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C954(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C952(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C952(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C954(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C956(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C954(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C954(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C956(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C958(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C956(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C956(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C958(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C95A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C958(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C958(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C95A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C95C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C95A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C95A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C95C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C95E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C95C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C95C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C95E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C960(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C95E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C95E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C960(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C962(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C960(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C960(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C962(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C964(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C962(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C962(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C964(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C966(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C964(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C964(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C966(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C968(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C966(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C966(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C968(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C96A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C968(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C968(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C96A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C96C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C96A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C96A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C96C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C96E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C96C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C96C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C96E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C970(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C96E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C96E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C970(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C972(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C970(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C970(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C972(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C974(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C972(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C972(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C974(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C976(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C974(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C974(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C976(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C978(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C976(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C976(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C978(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C97A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C978(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C978(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C97A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C97C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C97A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C97A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C97C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C97E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C97C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C97C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C97E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C980(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C97E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C97E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C980(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C982(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C980(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C980(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C982(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C984(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C982(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C982(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C984(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C986(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C984(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C984(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C986(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C988(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C986(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C986(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C988(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C98A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C988(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C988(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C98A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C98C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C98A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C98A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C98C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C98E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C98C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C98C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C98E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C990(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C98E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C98E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C990(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C992(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C990(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C990(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C992(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C994(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C992(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C992(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C994(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C996(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C994(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C994(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C996(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C998(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C996(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C996(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C998(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C99A(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C998(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C998(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C99A(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C99C(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C99A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C99A(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C99C(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C99E(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C99C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C99C(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C99E(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C9A0(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C99E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C99E(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9A0(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C9A2(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9A0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9A0(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9A2(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C9A4(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9A2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9A2(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9A4(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C9A6(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9A4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9A4(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9A6(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C9A8(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9A6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9A6(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9A8(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C9AA(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9A8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9A8(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9AA(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, d7, X, N, Z, V, C = f_05C9AC(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9AA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9AA(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9AC(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d7)
+    d5, d6, d7, X, N, Z, V, C = f_05C9AE(d0, d4, d6, d7, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9AC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9AC(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9AE(d0, d4, d6, d7, a3, a4):
+    X = N = Z = V = C = 0
+    d7 = (d7 + d4) & 0xFFFFFFFF
+    d5, d6, X, N, Z, V, C = f_05C9B0(d0, d6, a3, a4)
+    return d5, d6, d7, X, N, Z, V, C
+
+
+def g_05C9AE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, d7, X, N, Z, V, C = f_05C9AE(d0, d4, d6, d7, a3, a4)
+
+
+def f_05C9B0(d0, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | 33793
+    d5, d6, X, N, Z, V, C = f_05C9B4(d0, d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C9B0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C9B0(d0, d6, a3, a4)
+
+
+def f_05C9B4(d0, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | (d6 + (d0 & 0xFFFF)) & 0xFFFF
+    d5, d6, X, N, Z, V, C = f_05C9B6(d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C9B4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C9B4(d0, d6, a3, a4)
+
+
+def f_05C9B6(d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = (d6 >> 16 | d6 << 16) & 0xFFFFFFFF
+    d5, d6, X, N, Z, V, C = f_05C9B8(d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C9B6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C9B6(d6, a3, a4)
+
+
+def f_05C9B8(d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | rw(a3 + 10)
+    d5, d6, X, N, Z, V, C = f_05C9BC(d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C9B8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C9B8(d6, a3, a4)
+
+
+def f_05C9BC(d6, a3, a4):
+    X = N = Z = V = C = 0
+    d5 = 33554432
+    d6, X, N, Z, V, C = f_05C9C2(d5, d6, a3, a4)
+    return d5, d6, X, N, Z, V, C
+
+
+def g_05C9BC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d5, d6, X, N, Z, V, C = f_05C9BC(d6, a3, a4)
+
+
+def f_05C9C2(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d6)
+    d6, X, N, Z, V, C = f_05C9C4(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C9C2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C9C2(d5, d6, a3, a4)
+
+
+def f_05C9C4(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = (d6 - d5) & 0xFFFFFFFF
+    d6, X, N, Z, V, C = f_05C9C6(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C9C4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C9C4(d5, d6, a3, a4)
+
+
+def f_05C9C6(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | rw(a3 + 8)
+    d6, X, N, Z, V, C = f_05C9CA(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C9C6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C9C6(d5, d6, a3, a4)
+
+
+def f_05C9CA(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    wl(a4, d6)
+    d6, X, N, Z, V, C = f_05C9CC(d5, d6, a3, a4)
+    return d6, X, N, Z, V, C
+
+
+def g_05C9CA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C9CA(d5, d6, a3, a4)
+
+
+def f_05C9CC(d5, d6, a3, a4):
+    X = N = Z = V = C = 0
+    _s = d5
+    _d = d6
+    _r = (_d - _s) & 0xFFFFFFFF
+    C = _s > _d; X = C
+    d6 = _r
+    d6, X, N, Z, V, C = f_05C9CE(d6, a3, a4, X)
+    return d6, X, N, Z, V, C
+
+
+def g_05C9CC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C9CC(d5, d6, a3, a4)
+
+
+def f_05C9CE(d6, a3, a4, X):
+    N = Z = V = C = 0
+    d6 = d6 & 0xFFFF0000 | rw(a3 + 6)
+    X, N, Z, V, C = f_05C9D2(d6, a4, X)
+    return d6, X, N, Z, V, C
+
+
+def g_05C9CE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d6, X, N, Z, V, C = f_05C9CE(d6, a3, a4, X)
+
+
+def f_05C9D2(d6, a4, X):
+    N = Z = V = C = 0
+    _r = d6
+    N = _r >> 31
+    Z = _r == 0
+    V = 0
+    C = 0
+    wl(a4, _r)
+    X, N, Z, V, C = f_05C9D4(X, N, Z, V, C)
+    return X, N, Z, V, C
+
+
+def g_05C9D2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    X, N, Z, V, C = f_05C9D2(d6, a4, X)
+
+
+def f_05C9D4(X, N, Z, V, C):
+    return X, N, Z, V, C
+
+
+def g_05C9D4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    X, N, Z, V, C = f_05C9D4(X, N, Z, V, C)
+
+
 def f_05C9D6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X):
     N = Z = V = C = 0
     _d = M[0xE1EC]
@@ -132234,13 +135679,13 @@ def f_05CA60(b=0x05CA60):
     d6 = d6 & 0xFFFF0000 | (d4 & 0xFFFF)
     d6 = d6 & 0xFFFF0000 | (d6 + 1) & 0xFFFF
     d0 = ((((d6 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d0 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d0 = asr32(d0, 8)
     d0 = d0 & 0xFFFF0000 | (d0 + (M[0xE1E4] << 8 | M[0xE1E5])) & 0xFFFF
     d1 = d1 & 0xFFFF0000 | (d1 - (M[0xE1E6] << 8 | M[0xE1E7])) & 0xFFFF
     d6 = d6 & 0xFFFF0000 | (d3 & 0xFFFF)
     d6 = d6 & 0xFFFF0000 | (d6 + 1) & 0xFFFF
     d1 = ((((d6 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
     _s = (M[0xE1E6] << 8 | M[0xE1E7])
     _d = d1 & 0xFFFF
     _r = _d + _s
@@ -133551,9 +136996,8 @@ def f_05D8F2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X):
             d2 = _r
             d4 |= d2
             _d = d5
-            _r = _d + 4
-            C = _r >> 32; X = C
-            _r &= 0xFFFFFFFF
+            _r = (_d + 4) & 0xFFFFFFFF
+            C = _r < _d; X = C
             d5 = _r
             _T[0] += 1
             if _T[0] > LIMIT:
@@ -133595,9 +137039,8 @@ def f_05D920(b=0x05D920):
     while True:
         _s = d0
         _d = d0
-        _r = _d + _s
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + _s) & 0xFFFFFFFF
+        C = _r < _d; X = C
         Z = _r == 0
         d0 = _r
         _s = d2
@@ -133888,9 +137331,8 @@ def f_05DB6A(d0, d1, d2, d3, d4, d5, a0, a6, X):
     d0, d1, d2, d3, d4, d5, a0, a1, X, N, Z, V, C = f_05DBDC(d0, d1, d2, d3, d4, d5, a1, a6, X)
     _ad = a6 + 60
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     wl(_ad, _r)
     a1 = rl(a6 + 60)
     if rw(a1) != 0:
@@ -136375,7 +139817,7 @@ def f_05F18E(d0, d1, d2, d3, d4, d5, a1, a6):
         d0 &= 0xFF
         if not (d0 == 0):
             d0 &= 0xF0
-            d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 4) & 0xFFFFFFFF
+            d0 = asr32(d0, 4)
             d0 = (d0 << 1) & 0xFFFFFFFF
             a0 = (a0 + d0) & 0xFFFFFFFF
             d0 = d0 & 0xFFFF0000 | rw(a0)
@@ -152886,7 +156328,7 @@ def f_065C64(d0, d1, d2, a6):
     d0 = d0 & 0xFFFF0000 | rw(a6 + 54)
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
     _r, X, N, Z, V, C = sh_asr(d2, 8, 32)
     d2 = _r
     ww(a6 + 42, (d1 & 0xFFFF))
@@ -154904,8 +158346,8 @@ def f_066AB8(d0, d1, d2, d3, d4, d5, d6, d7, a3, a4, a6):
     d2 = d2 & 0xFFFF0000 | rw(0x2C072C + (((d3 & 0xFFFF) ^ 0x8000) - 0x8000))
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
+    d2 = asr32(d2, 8)
     ww(a6 + 40, (d1 & 0xFFFF))
     ww(a6 + 42, (d2 & 0xFFFF))
     d0 = d0 & 0xFFFF0000 | 53248
@@ -157974,8 +161416,7 @@ def g_068346(b=None):
 def f_06837A(d0, d1, d2, d3, d4, d5, d6, d7, a1, a3, a6):
     X = N = Z = V = C = 0
     _d = (M[0x6F60] << 24 | M[0x6F61] << 16 | M[0x6F62] << 8 | M[0x6F63])
-    _r = _d + 32768
-    _r &= 0xFFFFFFFF
+    _r = (_d + 32768) & 0xFFFFFFFF
     _w = _r
     M[0x6F60] = _w >> 24; M[0x6F61] = _w >> 16 & 255; M[0x6F62] = _w >> 8 & 255; M[0x6F63] = _w & 255
     if not (((M[0x6F60] << 24 | M[0x6F61] << 16 | M[0x6F62] << 8 | M[0x6F63]) ^ 0x80000000) < (393216 ^ 0x80000000)):
@@ -161577,8 +165018,8 @@ def f_069E5C(d0, d1, d2, a6):
     d0 = d0 & 0xFFFF0000 | rw(a6 + 54)
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
+    d2 = asr32(d2, 8)
     ww(a6 + 40, (d1 & 0xFFFF))
     ww(a6 + 42, (d2 & 0xFFFF))
     return d0, d1, d2, a1, a2
@@ -170510,8 +173951,8 @@ def f_06DDF4(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a6):
     d0 = d0 & 0xFFFF0000 | rw(a6 + 54)
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
+    d2 = asr32(d2, 8)
     ww(a6 + 42, (d1 & 0xFFFF))
     ww(a6 + 40, (d2 & 0xFFFF))
     d0, d6, d7, a4, X, N, Z, V, C = f_05E9B6(d0, d6, d7)
@@ -177164,7 +180605,7 @@ def f_070AF2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     d0 = d0 & 0xFFFF0000 | rw(a6 + 54)
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
     _r, X, N, Z, V, C = sh_asr(d2, 8, 32)
     d2 = _r
     ww(a6 + 42, (d1 & 0xFFFF))
@@ -185371,7 +188812,7 @@ def f_074306(d0, d1, d2, a6):
     d0 = d0 & 0xFFFF0000 | rw(a6 + 54)
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
     _r, X, N, Z, V, C = sh_asr(d2, 8, 32)
     d2 = _r
     ww(a6 + 42, (d1 & 0xFFFF))
@@ -191206,7 +194647,7 @@ def f_076F9E(d0, d1, d2):
     d4 = _r
     d4, N, Z, V, C = divu((d2 & 0xFFFF), d4, N, Z, C)
     d0 = ((((d4 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d0 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d0 = asr32(d0, 8)
     d2 = d2 & 0xFFFF0000 | 512
     d2 = (d4 & 0xFFFF) * (d2 & 0xFFFF)
     d2 = d2 >> 8
@@ -191851,13 +195292,10 @@ def g_077670(b=None):
     d1 = f_077670(d1)
 
 
-def f_0776E2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X):
-    global a7
-    N = Z = V = C = 0
-    _st_C63F(d0, d1, d2, d3, d4, d5, a1, a2, a6, X)
+def f_0776E2(b=0x0776E2):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; _r = f_077640()
-    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, a6 = _ld_403F()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
     wl(a6 + 116, 3001020)
     wl(a6 + 120, 3000914)
     wl(a6 + 124, 3000946)
@@ -191865,12 +195303,7 @@ def f_0776E2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X):
     a1 = 0x0778A2
     wl(a6, a1)
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X, N, Z, V, C = f_0778A2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a6)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X, N, Z, V, C
-
-
-def g_0776E2(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X, N, Z, V, C = f_0776E2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X)
+    return
 
 
 def f_07773E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X):
@@ -192270,21 +195703,13 @@ def f_077A8E(b=0x077A8E):
     return 0x80000518
 
 
-def f_077A96(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X):
-    global a7
-    N = Z = V = C = 0
-    _st_C63F(d0, d1, d2, d3, d4, d5, a1, a2, a6, X)
+def f_077A96(b=0x077A96):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s7 = a7; _r = f_077640()
-    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, a1, a6 = _ld_423F()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
     wl(a6 + 120, 3000938)
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X, N, Z, V, C = f_077AD6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a6)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X, N, Z, V, C
-
-
-def g_077A96(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X, N, Z, V, C = f_077A96(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X)
+    return
 
 
 def f_077AB6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a6, X):
@@ -194463,8 +197888,7 @@ def f_07915C(d0, d1, d2, d3, d5, a6):
     _s = d0
     _ad = a6 + 148
     _d = rl(_ad)
-    _r = _d + _s
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
     wl(_ad, _r)
     d0 = d0 & 0xFFFF0000 | (d5 & 0xFFFF)
     d1 = d1 & 0xFFFFFF00 | rb(a6 + 52)
@@ -208542,7 +211966,7 @@ def f_07FEB4(d0, a6):
     a0 = 0x2C072C
     d0 = d0 & 0xFFFF0000 | rw(0x2C072C + (((d0 & 0xFFFF) ^ 0x8000) - 0x8000))
     d0 = (((4) ^ 0x8000) - 0x8000) * (((d0 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d0 = asr32(d0, 8)
     _s = (d0 & 0xFFFF)
     _ad = a6 + 36
     _d = rw(_ad)
@@ -212944,8 +216368,8 @@ def f_081378(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a6):
     d0 = d0 & 0xFFFF0000 | rw(a6 + 54)
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
+    d2 = asr32(d2, 8)
     ww(a6 + 42, (d1 & 0xFFFF))
     ww(a6 + 40, (d2 & 0xFFFF))
     d0, d6, d7, a4, X, N, Z, V, C = f_05E9B6(d0, d6, d7)
@@ -213579,7 +217003,7 @@ def f_08179E(d0, d1, a6):
     d0 = d0 & 0xFFFF0000 | rw(a0)
     d1 = d1 & 0xFFFF0000 | rw(a6 + 114)
     d0 = ((((d1 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d0 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d0 = asr32(d0, 8)
     ww(a6 + 54, (d0 & 0xFFFF))
     d0 = d0 & 0xFFFFFF00 | rb(a6 + 52)
     d0 &= 0xFFFF00FF
@@ -216249,8 +219673,7 @@ def f_08269E(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6):
     ww(_ad, _r)
     _ad = a6 + 92
     _d = rl(_ad)
-    _r = _d + 6
-    _r &= 0xFFFFFFFF
+    _r = (_d + 6) & 0xFFFFFFFF
     wl(_ad, _r)
     _ad = a6 + 112
     _d = rb(_ad)
@@ -216740,8 +220163,8 @@ def f_082A66(d0, d1, d2, d3, d4, d5, d6, d7, a3, a4, a6):
     d2 = d2 & 0xFFFF0000 | rw(0x2C072C + (((d3 & 0xFFFF) ^ 0x8000) - 0x8000))
     d1 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d1 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
     d2 = ((((d0 & 0xFFFF)) ^ 0x8000) - 0x8000) * (((d2 & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF
-    d1 = ((d1 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d1 = asr32(d1, 8)
+    d2 = asr32(d2, 8)
     _ad = a6 + 58
     _d = rb(_ad)
     _r = _d & 1
@@ -223321,9 +226744,8 @@ def f_086076(d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X):
         _r = _d | _s
         wb(_ad, _r)
         _d = d0
-        _r = _d + 8
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + 8) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d0 = _r
         _ad = a1 + (((d0 & 0xFFFF) ^ 0x8000) - 0x8000)
         _d = rw(_ad)
@@ -223469,9 +226891,8 @@ def f_08610C(d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X):
         _r = _d | _s
         wb(_ad, _r)
         _d = d0
-        _r = _d + 8
-        C = _r >> 32; X = C
-        _r &= 0xFFFFFFFF
+        _r = (_d + 8) & 0xFFFFFFFF
+        C = _r < _d; X = C
         d0 = _r
         if rw(a1 + (((d0 & 0xFFFF) ^ 0x8000) - 0x8000)) != 65535:
             _T[0] += 1
@@ -224702,7 +228123,7 @@ def f_0868E2(b=0x0868E2):
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a3, a5, X, N, Z, V, C = f_027CEE(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X)
     d0 = 0
     d0 = d0 & 0xFFFFFF00 | rb(a6 + 33)
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 4) & 0xFFFFFFFF
+    d0 = asr32(d0, 4)
     a0 = 0x2EB2C0
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFFFF), 2, 16)
     d0 = d0 & 0xFFFF0000 | _r
@@ -224772,7 +228193,7 @@ def f_0869A4(b=0x0869A4):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0 = 0
     d0 = d0 & 0xFFFFFF00 | rb(a6 + 33)
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 4) & 0xFFFFFFFF
+    d0 = asr32(d0, 4)
     d0 = (d0 + 1) & 0xFFFFFFFF
     a0 = 0x2EB2C0
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFFFF), 2, 16)
@@ -224875,7 +228296,7 @@ def f_086A30(b=0x086A30):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0 = 0
     d0 = d0 & 0xFFFFFF00 | rb(a6 + 33)
-    d0 = ((d0 ^ 0x80000000) - 0x80000000 >> 4) & 0xFFFFFFFF
+    d0 = asr32(d0, 4)
     d0 = (d0 + 2) & 0xFFFFFFFF
     a0 = 0x2EB2C0
     _r, X, N, Z, V, C = sh_lsl((d0 & 0xFFFF), 2, 16)
@@ -229262,9 +232683,8 @@ def f_08902E(b=0x08902E):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _s = rl(a2 - 71 + d4)
     _d = d7
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     d7 = _r
     d2 |= 0xD4
     return f_089036()
@@ -233577,9 +236997,8 @@ def f_08BC74(a1, a6, X):
     wb(a6 + 147, _r)
     _ad = a6 + 120
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     V = ((8 ^ _r) & (_d ^ _r)) >> 31 & 1
     N = _r >> 31
     Z = _r == 0
@@ -233653,8 +237072,7 @@ def f_08BCFE(b=0x08BCFE):
                         a1 = rl(a6 + 134)
                         _ad = a6 + 134
                         _d = rl(_ad)
-                        _r = _d + 64
-                        _r &= 0xFFFFFFFF
+                        _r = (_d + 64) & 0xFFFFFFFF
                         wl(_ad, _r)
                         d0 = d0 & 0xFFFF0000 | rw(a6 + 128)
                         d0 &= 0xFFFFFF00
@@ -233702,9 +237120,8 @@ def f_08BE12(b=0x08BE12):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     _ad = a6 + 130
     _d = rl(_ad)
-    _r = _d + 8
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + 8) & 0xFFFFFFFF
+    C = _r < _d; X = C
     wl(_ad, _r)
     _T[0] += 1
     if _T[0] > LIMIT:
@@ -233788,8 +237205,7 @@ def f_08BE28(b=0x08BE28):
                             d0 &= 0xFFFF
                             _ad = a6 + 134
                             _d = rl(_ad)
-                            _r = _d + 32
-                            _r &= 0xFFFFFFFF
+                            _r = (_d + 32) & 0xFFFFFFFF
                             wl(_ad, _r)
                             d1 = d1 & 0xFFFF0000 | rw(a6 + 128)
                             d1 |= 0x2300
@@ -233830,9 +237246,8 @@ def f_08BE28(b=0x08BE28):
                 wl(a6 + 134, d0)
             _ad = a6 + 130
             _d = rl(_ad)
-            _r = _d + 8
-            C = _r >> 32; X = C
-            _r &= 0xFFFFFFFF
+            _r = (_d + 8) & 0xFFFFFFFF
+            C = _r < _d; X = C
             wl(_ad, _r)
             _T[0] += 1
             if _T[0] > LIMIT:
@@ -235038,8 +238453,7 @@ def f_08CB18(d0, d1, d2, d3, d4, d5, a1, a6):
                         d0, d1, d2, d3, d4, d5, a1 = f_08CA5E(d0, d1, d2, d3, d4, d5, a6)
                         _ad = a6 + 132
                         _d = rl(_ad)
-                        _r = _d + 2
-                        _r &= 0xFFFFFFFF
+                        _r = (_d + 2) & 0xFFFFFFFF
                         wl(_ad, _r)
                         _T[0] += 1
                         if _T[0] > LIMIT:
@@ -235049,8 +238463,7 @@ def f_08CB18(d0, d1, d2, d3, d4, d5, a1, a6):
                     ww(a6 + 144, (d0 & 0xFFFF))
                     _ad = a6 + 132
                     _d = rl(_ad)
-                    _r = _d + 2
-                    _r &= 0xFFFFFFFF
+                    _r = (_d + 2) & 0xFFFFFFFF
                     wl(_ad, _r)
                     _T[0] += 1
                     if _T[0] > LIMIT:
@@ -235089,8 +238502,7 @@ def f_08CB18(d0, d1, d2, d3, d4, d5, a1, a6):
     ww(_ad, _r)
     _ad = a6 + 132
     _d = rl(_ad)
-    _r = _d + 2
-    _r &= 0xFFFFFFFF
+    _r = (_d + 2) & 0xFFFFFFFF
     wl(_ad, _r)
     return d0, d1, d2, d3, d4, d5, a1
 
@@ -235232,8 +238644,7 @@ def f_08CCC6(a6):
     _s = d1
     _ad = a6 + 128
     _d = rl(_ad)
-    _r = _d + _s
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
     wl(_ad, _r)
     return d1
 
@@ -235252,9 +238663,8 @@ def f_08CCD8(a6):
     _s = d1
     _ad = a6 + 136
     _d = rl(_ad)
-    _r = _d + _s
-    C = _r >> 32; X = C
-    _r &= 0xFFFFFFFF
+    _r = (_d + _s) & 0xFFFFFFFF
+    C = _r < _d; X = C
     V = ((_s ^ _r) & (_d ^ _r)) >> 31 & 1
     N = _r >> 31
     wl(_ad, _r)
@@ -238788,23 +242198,24 @@ def f_08E4B4(b=0x08E4B4):
     return 0x80000518
 
 
-def f_08E4E6(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a6, X):
+def f_08E4E6(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6, X):
     N = Z = V = C = 0
     ww(a6 + 56, 49152)
     X, N, Z, V, C = f_08F002(a6, X)
     d0, X, N, Z, V, C = f_08F010(d0, a6)
     d1 = d1 & 0xFFFF0000 | 298
     d1, d2, d3, d4, d5, a1, a2, X, N, Z, V, C = f_00236E(d0, d1, d2, d3, d4, d5, a1, a2, a6)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E4FE(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a6)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E4FE(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6)
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
 def g_08E4E6(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E4E6(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a6, X)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E4E6(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6, X)
 
 
-def f_08E4FE(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a6):
+def f_08E4FE(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6):
+    global a7
     X = N = Z = V = C = 0
     ww(a6 + 46, 4)
     ww(a6 + 112, 6)
@@ -238825,24 +242236,24 @@ def f_08E4FE(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a6):
     V = 0
     C = 0
     wl(a6, _r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E52A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    _st_DDFFF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    _s7 = a7; _r = f_08E52A()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
 def g_08E4FE(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E4FE(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a6)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E4FE(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6)
 
 
-def f_08E52A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C):
-    global a7
-    Z = 0
+def f_08E52A(b=0x08E52A):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a5, X, N, Z, V, C = f_02783A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
     d0, d1, X, N, V, C = f_08D34E(d0, d1, a6)
-    _st_FDFB(d0, d1, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X)
     _s7 = a7; push4(0x08E53A); _r = f_028D70()
-    if _r != 0x08E53A and (_r := settle(_r, 0x08E53A, _s7)) != 0x08E53A: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X = _ld_FFFF()
+    if _r != 0x08E53A and (_r := settle(_r, 0x08E53A, _s7)) != 0x08E53A: return _r
     if (rw(a6 + 36) ^ 0x8000) < (464 ^ 0x8000):
         _ad = a6 + 112
         _d = rw(_ad)
@@ -238852,11 +242263,9 @@ def f_08E52A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
         if not (rw(a6 + 112) > 0):
             a1 = 0x08E566
             wl(a6, a1)
-        _st_C60F(d0, d1, d2, d3, a1, a2, a6, X)
         _s7 = a7; _r = f_08EFB0()
-        if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-        d0, d1, d2, d3, a0, a1, a2, a6, X, N, Z, V, C = _ld_FC70F()
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
+        return
     a1 = 0x08E566
     _r = a1
     N = _r >> 31
@@ -238864,15 +242273,11 @@ def f_08E52A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
     V = 0
     C = 0
     wl(a6, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return
 
 
-def g_08E52A(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E52A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
-
-
-def f_08E566(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a6):
+def f_08E566(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6):
+    global a7
     X = N = Z = V = C = 0
     ww(a6 + 46, 65532)
     ww(a6 + 112, 6)
@@ -238893,24 +242298,24 @@ def f_08E566(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a6):
     V = 0
     C = 0
     wl(a6, _r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E592(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    _st_DDFFF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    _s7 = a7; _r = f_08E592()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
 def g_08E566(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E566(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a6)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E566(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a5, a6)
 
 
-def f_08E592(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C):
-    global a7
-    Z = 0
+def f_08E592(b=0x08E592):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a5, X, N, Z, V, C = f_02783A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
     d0, d1, X, N, V, C = f_08D34E(d0, d1, a6)
-    _st_FDFB(d0, d1, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X)
     _s7 = a7; push4(0x08E5A2); _r = f_028D70()
-    if _r != 0x08E5A2 and (_r := settle(_r, 0x08E5A2, _s7)) != 0x08E5A2: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X = _ld_FFFF()
+    if _r != 0x08E5A2 and (_r := settle(_r, 0x08E5A2, _s7)) != 0x08E5A2: return _r
     if (rw(a6 + 36) ^ 0x8000) >= (352 ^ 0x8000):
         _ad = a6 + 112
         _d = rw(_ad)
@@ -238920,11 +242325,9 @@ def f_08E592(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
         if not (rw(a6 + 112) > 0):
             a1 = 0x08E4FE
             wl(a6, a1)
-        _st_C60F(d0, d1, d2, d3, a1, a2, a6, X)
         _s7 = a7; _r = f_08EFB0()
-        if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-        d0, d1, d2, d3, a0, a1, a2, a6, X, N, Z, V, C = _ld_FC70F()
-        return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+        if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
+        return
     a1 = 0x08E4FE
     _r = a1
     N = _r >> 31
@@ -238932,12 +242335,7 @@ def f_08E592(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
     V = 0
     C = 0
     wl(a6, _r)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_08E592(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08E592(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
+    return
 
 
 def f_08E5CE(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a6, X):
@@ -239685,22 +243083,23 @@ def f_08EB0C(b=0x08EB0C):
     return 0x80000518
 
 
-def f_08EB56(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a6):
+def f_08EB56(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6):
     X = N = Z = V = C = 0
     d1 = d1 & 0xFFFF0000 | 293
     d1, d2, d3, d4, d5, a1, a2, X, N, Z, V, C = f_00236E(d0, d1, d2, d3, d4, d5, a1, a2, a6)
     a0 = 0x2F440A
     X, N, Z, V, C = f_028CD4(a0, a6, X)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EB6C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EB6C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6)
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
 def g_08EB56(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EB56(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a6)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EB56(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6)
 
 
-def f_08EB6C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6):
+def f_08EB6C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6):
+    global a7
     X = N = Z = V = C = 0
     a1 = rl(a6 + 12)
     d0 = d0 & 0xFFFF0000 | rw(a1 + 34)
@@ -239711,31 +243110,28 @@ def f_08EB6C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6):
     d1 = d1 & 0xFFFF0000 | (d1 - rw(a6 + 36)) & 0xFFFF
     d0, d1, d2, d3, d4, a0, X, N, Z, V, C = f_05E018(d0, d1, d2, d3, d4, a0)
     ww(a6 + 52, (d0 & 0xFFFF))
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EBA4(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6)
+    _st_49FF(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6)
+    _s7 = a7; _r = f_08EBA4()
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = _ld_FFFFF()
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
 
 
 def g_08EB6C(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EB6C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6)
+    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EB6C(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6)
 
 
-def f_08EB96(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6):
-    X = N = Z = V = C = 0
+def f_08EB96(b=0x08EB96):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0 = d0 & 0xFFFF0000 | 255
     d0, d5, d6, d7, a4, X, N, Z, V, C = f_05EA1C(d0, d5, d6, d7)
     ww(a6 + 52, (d0 & 0xFFFF))
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EBA4(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return f_08EBA4()
 
 
-def g_08EB96(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EB96(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6)
-
-
-def f_08EBA4(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6):
-    X = N = Z = V = C = 0
+def f_08EBA4(b=0x08EBA4):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0 = d0 & 0xFFFF0000 | 255
     d0, d5, d6, d7, a4, X, N, Z, V, C = f_05EA1C(d0, d5, d6, d7)
     d1 = d1 & 0xFFFF0000 | (d0 & 0xFFFF)
@@ -239758,18 +243154,11 @@ def f_08EBA4(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6):
     ww(a6 + 112, (d0 & 0xFFFF))
     a1 = 0x08EBF6
     wl(a6, a1)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EBF6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X)
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    return f_08EBF6()
 
 
-def g_08EBA4(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EBA4(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6)
-
-
-def f_08EBF6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X):
-    global a7
-    N = Z = V = C = 0
+def f_08EBF6(b=0x08EBF6):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
     d0, d1, X, N, Z, V, C = f_08D2F8(d0, d1, a6, X)
     d0, d1, d2, d3, d4, d5, d6, d7, a0, a5, X, N, Z, V, C = f_02783A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C)
     _ad = a6 + 112
@@ -239790,20 +243179,11 @@ def f_08EBF6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X):
     if not (rb(a1 + 32) == 0):
         a1 = 0x08EC50
         wl(a6, a1)
-    _st_FDFB(d0, d1, d3, d4, d5, d6, d7, a0, a2, a3, a4, a5, a6, X)
     _s7 = a7; push4(0x08EC4A); _r = f_028D70()
-    if _r != 0x08EC4A and (_r := settle(_r, 0x08EC4A, _s7)) != 0x08EC4A: raise Unwound(_r)
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X = _ld_FFFF()
-    _st_C60F(d0, d1, d2, d3, a1, a2, a6, X)
+    if _r != 0x08EC4A and (_r := settle(_r, 0x08EC4A, _s7)) != 0x08EC4A: return _r
     _s7 = a7; _r = f_08EFB0()
-    if _r is not None and (_r := jumps(_r, _s7)) is not None: raise Unwound(_r)
-    d0, d1, d2, d3, a0, a1, a2, a6, X, N, Z, V, C = _ld_FC70F()
-    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-
-
-def g_08EBF6(b=None):
-    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C = f_08EBF6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X)
+    if _r is not None and (_r := jumps(_r, _s7)) is not None: return _r
+    return
 
 
 def f_08EC50(d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a6):
@@ -247789,23 +251169,917 @@ def g_0922B0(b=None):
     X, N, Z, V, C = f_0922B0(X, N, Z, V, C)
 
 
-def f_092A16(d0, d1, d2, d6, X):
+def f_0922C0(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2544) & 0xFFFF
+    C = 2544 > _d
+    V = ((2544 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0922D0
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0922C0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0922C0(d0, X)
+
+
+def f_09232A(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2576) & 0xFFFF
+    C = 2576 > _d
+    V = ((2576 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09233A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09232A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09232A(d0, X)
+
+
+def f_092348(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092358
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092348(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092348(d0, X)
+
+
+def f_092366(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2784) & 0xFFFF
+    C = 2784 > _d
+    V = ((2784 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092376
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092366(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092366(d0, X)
+
+
+def f_0923BC(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2848) & 0xFFFF
+    C = 2848 > _d
+    V = ((2848 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0923CC
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0923BC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0923BC(d0, X)
+
+
+def f_0923DA(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3072) & 0xFFFF
+    C = 3072 > _d
+    V = ((3072 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0923EA
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0923DA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0923DA(d0, X)
+
+
+def f_0923F8(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3520) & 0xFFFF
+    C = 3520 > _d
+    V = ((3520 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092408
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0923F8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0923F8(d0, X)
+
+
+def f_092420(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3568) & 0xFFFF
+    C = 3568 > _d
+    V = ((3568 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092430
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092420(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092420(d0, X)
+
+
+def f_09243E(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3600) & 0xFFFF
+    C = 3600 > _d
+    V = ((3600 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09244E
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09243E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09243E(d0, X)
+
+
+def f_092480(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3744) & 0xFFFF
+    C = 3744 > _d
+    V = ((3744 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092490
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092480(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092480(d0, X)
+
+
+def f_092786(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1) & 0xFFFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092796
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092786(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092786(d0, X)
+
+
+def f_092796(d0, d1, d2, d6, a1, X):
     N = Z = V = C = 0
     d6 |= 0x39
     d1 |= 0x10
     _r, N, Z, V, C = sh_rol(d2, 1, 32)
     d2 = _r
+    d0, a1, X, N, Z, V, C = f_0927A0(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_092796(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_092796(d0, d1, d2, d6, a1, X)
+
+
+def f_092798(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0927A0(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092798(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092798(d0, a1, X)
+
+
+def f_0927A0(d0, X, N, Z, V, C):
     d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
-    a1 = 0x092A28
+    a1 = 0x0927A8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0927A0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0927A0(d0, X, N, Z, V, C)
+
+
+def f_0927B6(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 65) & 0xFFFF
+    C = 65 > _d
+    V = ((65 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0927C6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0927B6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0927B6(d0, X)
+
+
+def f_0927C6(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_0927D0(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_0927C6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_0927C6(d0, d1, d2, d6, a1, X)
+
+
+def f_0927C8(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0927D0(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0927C8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0927C8(d0, a1, X)
+
+
+def f_0927D0(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x0927D8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0927D0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0927D0(d0, X, N, Z, V, C)
+
+
+def f_0927E6(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 273) & 0xFFFF
+    C = 273 > _d
+    V = ((273 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0927F6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0927E6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0927E6(d0, X)
+
+
+def f_0927F6(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092800(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_0927F6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_0927F6(d0, d1, d2, d6, a1, X)
+
+
+def f_0927F8(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092800(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0927F8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0927F8(d0, a1, X)
+
+
+def f_092800(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092808
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092800(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092800(d0, X, N, Z, V, C)
+
+
+def f_09281C(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 768) & 0xFFFF
+    C = 768 > _d
+    V = ((768 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09282C
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09281C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09281C(d0, X)
+
+
+def f_09285E(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 897) & 0xFFFF
+    C = 897 > _d
+    V = ((897 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09286E
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09285E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09285E(d0, X)
+
+
+def f_09286E(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092878(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_09286E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_09286E(d0, d1, d2, d6, a1, X)
+
+
+def f_092870(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092878(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092870(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092870(d0, a1, X)
+
+
+def f_092878(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092880
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092878(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092878(d0, X, N, Z, V, C)
+
+
+def f_092894(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 912) & 0xFFFF
+    C = 912 > _d
+    V = ((912 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0928A4
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092894(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092894(d0, X)
+
+
+def f_0928D8(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1792) & 0xFFFF
+    C = 1792 > _d
+    V = ((1792 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0928E8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0928D8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0928D8(d0, X)
+
+
+def f_092914(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2144) & 0xFFFF
+    C = 2144 > _d
+    V = ((2144 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092924
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092914(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092914(d0, X)
+
+
+def f_092958(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2432) & 0xFFFF
+    C = 2432 > _d
+    V = ((2432 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092968
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092958(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092958(d0, X)
+
+
+def f_092994(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2640) & 0xFFFF
+    C = 2640 > _d
+    V = ((2640 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0929A4
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092994(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092994(d0, X)
+
+
+def f_0929A4(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_0929AE(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_0929A4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_0929A4(d0, d1, d2, d6, a1, X)
+
+
+def f_0929A6(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0929AE(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0929A6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0929A6(d0, a1, X)
+
+
+def f_0929AE(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x0929B6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0929AE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0929AE(d0, X, N, Z, V, C)
+
+
+def f_0929CA(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2688) & 0xFFFF
+    C = 2688 > _d
+    V = ((2688 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0929DA
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0929CA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0929CA(d0, X)
+
+
+def f_092A06(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2832) & 0xFFFF
+    C = 2832 > _d
+    V = ((2832 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092A16
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A06(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A06(d0, X)
+
+
+def f_092A16(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092A20(d0, X, N, Z, V, C)
     return d0, d1, d2, d6, a1, X, N, Z, V, C
 
 
 def g_092A16(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d6, a1, X, N, Z, V, C = f_092A16(d0, d1, d2, d6, X)
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_092A16(d0, d1, d2, d6, a1, X)
 
 
-def f_092E18(d0, d1, a0, X):
+def f_092A18(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092A20(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A18(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A18(d0, a1, X)
+
+
+def f_092A20(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092A28
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A20(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A20(d0, X, N, Z, V, C)
+
+
+def f_092A36(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2928) & 0xFFFF
+    C = 2928 > _d
+    V = ((2928 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092A46
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A36(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A36(d0, X)
+
+
+def f_092A46(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092A50(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_092A46(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_092A46(d0, d1, d2, d6, a1, X)
+
+
+def f_092A48(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092A50(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A48(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A48(d0, a1, X)
+
+
+def f_092A50(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092A58
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A50(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A50(d0, X, N, Z, V, C)
+
+
+def f_092A66(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3160) & 0xFFFF
+    C = 3160 > _d
+    V = ((3160 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092A76
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A66(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A66(d0, X)
+
+
+def f_092A76(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092A80(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_092A76(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_092A76(d0, d1, d2, d6, a1, X)
+
+
+def f_092A78(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092A80(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A78(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A78(d0, a1, X)
+
+
+def f_092A80(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092A88
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A80(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A80(d0, X, N, Z, V, C)
+
+
+def f_092A96(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3288) & 0xFFFF
+    C = 3288 > _d
+    V = ((3288 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092AA6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092A96(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092A96(d0, X)
+
+
+def f_092AA6(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092AB0(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_092AA6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_092AA6(d0, d1, d2, d6, a1, X)
+
+
+def f_092AA8(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092AB0(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092AA8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092AA8(d0, a1, X)
+
+
+def f_092AB0(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092AB8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092AB0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092AB0(d0, X, N, Z, V, C)
+
+
+def f_092DF0(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 872) & 0xFFFF
+    C = 872 > _d
+    V = ((872 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
+    a1 = 0x092E00
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092DF0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092DF0(d0, X)
+
+
+def f_092E00(d0, d1, d6, a0, a1, X):
+    N = Z = V = C = 0
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 128
+    wb(_ad, _r)
+    _m = 1 << (d0 & 31)
+    d6 |= 0x79
+    _m = 1 << (d1 & 31)
+    d0 = d0 ^ _m
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 84
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_092E10(d0, X, N, Z, V, C)
+    return d0, d6, a1, X, N, Z, V, C
+
+
+def g_092E00(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d6, a1, X, N, Z, V, C = f_092E00(d0, d1, d6, a0, a1, X)
+
+
+def f_092E08(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 832) & 0xFFFF
+    C = 832 > _d
+    V = ((832 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092E10(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E08(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E08(d0, a1, X)
+
+
+def f_092E10(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
+    a1 = 0x092E18
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E10(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E10(d0, X, N, Z, V, C)
+
+
+def f_092E18(d0, d1, a0, a1, X):
     N = Z = V = C = 0
     _ad = a0
     _d = rb(_ad)
@@ -247824,17 +252098,44 @@ def f_092E18(d0, d1, a0, X):
     V = 0
     C = 0
     wb(_ad, _r)
-    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
-    a1 = 0x092E30
+    d0, a1, X, N, Z, V, C = f_092E28(d0, X, N, Z, V, C)
     return d0, a1, X, N, Z, V, C
 
 
 def g_092E18(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, a1, X, N, Z, V, C = f_092E18(d0, d1, a0, X)
+    d0, a1, X, N, Z, V, C = f_092E18(d0, d1, a0, a1, X)
 
 
-def f_092E30(d0, d6, a0, X):
+def f_092E20(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 768) & 0xFFFF
+    C = 768 > _d
+    V = ((768 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092E28(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E20(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E20(d0, a1, X)
+
+
+def f_092E28(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
+    a1 = 0x092E30
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E28(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E28(d0, X, N, Z, V, C)
+
+
+def f_092E30(d0, d6, a0, a1, X):
     N = Z = V = C = 0
     d6 |= 0x79
     _ad = a0 + 84 + d6
@@ -247845,14 +252146,394 @@ def f_092E30(d0, d6, a0, X):
     V = 0
     C = 0
     ww(_ad, _r)
-    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
-    a1 = 0x092E42
+    d0, a1, X, N, Z, V, C = f_092E3A(d0, X, N, Z, V, C)
     return d0, d6, a1, X, N, Z, V, C
 
 
 def g_092E30(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d6, a1, X, N, Z, V, C = f_092E30(d0, d6, a0, X)
+    d0, d6, a1, X, N, Z, V, C = f_092E30(d0, d6, a0, a1, X)
+
+
+def f_092E32(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 624) & 0xFFFF
+    C = 624 > _d
+    V = ((624 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092E3A(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E32(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E32(d0, a1, X)
+
+
+def f_092E3A(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
+    a1 = 0x092E42
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E3A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E3A(d0, X, N, Z, V, C)
+
+
+def f_092E56(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 560) & 0xFFFF
+    C = 560 > _d
+    V = ((560 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
+    a1 = 0x092E66
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E56(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E56(d0, X)
+
+
+def f_092E66(d0, d1, d2, a0, a1, X):
+    N = Z = V = C = 0
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 128
+    wb(_ad, _r)
+    _ad = a0
+    _d = rl(_ad)
+    _r = _d | 396345
+    wl(_ad, _r)
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092E76(d0, X, N, Z, V, C)
+    return d0, d1, d2, a1, X, N, Z, V, C
+
+
+def g_092E66(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, a1, X, N, Z, V, C = f_092E66(d0, d1, d2, a0, a1, X)
+
+
+def f_092E6E(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092E76(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E6E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E6E(d0, a1, X)
+
+
+def f_092E76(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092E7E
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E76(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E76(d0, X, N, Z, V, C)
+
+
+def f_092E7E(b=0x092E7E):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    d6 |= 0x79
+    a0 = (a0 - 2) & 0xFFFFFFFF
+    _ad = a0
+    _d = rw(_ad)
+    _r = _d | 16
+    N = _r >> 15
+    Z = _r == 0
+    V = 0
+    C = 0
+    ww(_ad, _r)
+    if (Z or N != V):
+        _d = d0 & 0xFF
+        _r = _d | 64
+        N = _r >> 7
+        Z = _r == 0
+        V = 0
+        C = 0
+        d0 = d0 & 0xFFFFFF00 | _r
+        _r = exception(11, 0x092EE0)
+        if _r != 0x092EE0:
+            return _r
+        return JUMP | 0x092EE0
+    return 0x80092E88
+
+
+def f_092E80(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 96) & 0xFFFF
+    C = 96 > _d
+    V = ((96 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092E88(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E80(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E80(d0, X)
+
+
+def f_092E88(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
+    a1 = 0x092E90
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E88(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E88(d0, X, N, Z, V, C)
+
+
+def f_092E90(b=0x092E90):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 128
+    wb(_ad, _r)
+    _m = 1 << (d0 & 31)
+    d6 |= 0x79
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 16
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    if (Z or N != V):
+        d0 |= 0x800009
+        _ad = a0
+        _d = rb(_ad)
+        _r = _d | 224
+        wb(_ad, _r)
+        d6 |= 0x79
+        a0 = (a0 - 1) & 0xFFFFFFFF
+        _ad = a0
+        _d = rb(_ad)
+        _r = _d | 16
+        N = _r >> 7
+        Z = _r == 0
+        V = 0
+        C = 0
+        wb(_ad, _r)
+        if (Z or N != V):
+            _r = exception(4, 0x092F58)
+            if _r != 0x092F58:
+                return _r
+            return JUMP | 0x092F58
+        return 0x80092F08
+    return 0x80092EA0
+
+
+def f_092E98(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 16) & 0xFFFF
+    C = 16 > _d
+    V = ((16 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092EA0(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092E98(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092E98(d0, X)
+
+
+def f_092EA0(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not C and not Z) else 0)
+    a1 = 0x092EA8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092EA0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092EA0(d0, X, N, Z, V, C)
+
+
+def f_092F00(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 32) & 0xFFFF
+    C = 32 > _d
+    V = ((32 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092F08(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092F00(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092F00(d0, X)
+
+
+def f_092F08(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092F10
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092F08(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092F08(d0, X, N, Z, V, C)
+
+
+def f_092F44(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 336) & 0xFFFF
+    C = 336 > _d
+    V = ((336 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092F54
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092F44(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092F44(d0, X)
+
+
+def f_092F88(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 384) & 0xFFFF
+    C = 384 > _d
+    V = ((384 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092F98
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092F88(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092F88(d0, X)
+
+
+def f_092F98(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_092FA2(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_092F98(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_092F98(d0, d1, d2, d6, a1, X)
+
+
+def f_092F9A(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_092FA2(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092F9A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092F9A(d0, a1, X)
+
+
+def f_092FA2(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x092FAA
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092FA2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092FA2(d0, X, N, Z, V, C)
+
+
+def f_092FB8(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 544) & 0xFFFF
+    C = 544 > _d
+    V = ((544 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x092FC8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092FB8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092FB8(d0, X)
+
+
+def f_092FFA(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 848) & 0xFFFF
+    C = 848 > _d
+    V = ((848 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09300A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_092FFA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_092FFA(d0, X)
+
+
+def f_093012(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 992) & 0xFFFF
+    C = 992 > _d
+    V = ((992 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093022
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093012(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093012(d0, X)
 
 
 def f_093022(d0, d5, d6, a0, a1):
@@ -247882,6 +252563,23 @@ def f_093022(d0, d5, d6, a0, a1):
 def g_093022(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
     d0, d5, d6, a0, a1, X, N, Z, V, C = f_093022(d0, d5, d6, a0, a1)
+
+
+def f_09302A(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1184) & 0xFFFF
+    C = 1184 > _d
+    V = ((1184 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093032(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09302A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09302A(d0, a1, X)
 
 
 def f_09302E(d0, a0, a1, X):
@@ -247970,6 +252668,260 @@ def g_09304C(b=None):
     a1, X, N, Z, V, C = f_09304C(X, N, Z, V, C)
 
 
+def f_09305A(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1264) & 0xFFFF
+    C = 1264 > _d
+    V = ((1264 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09306A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09305A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09305A(d0, X)
+
+
+def f_0930B6(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 2) & 0xFF
+    C = 2 > _d
+    V = ((2 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x0930C6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0930B6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0930B6(d0, X)
+
+
+def f_0930FA(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x09310A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0930FA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0930FA(d0, X)
+
+
+def f_093118(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1728) & 0xFFFF
+    C = 1728 > _d
+    V = ((1728 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093128
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093118(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093118(d0, X)
+
+
+def f_093130(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2000) & 0xFFFF
+    C = 2000 > _d
+    V = ((2000 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093140
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093130(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093130(d0, X)
+
+
+def f_093140(d0, d5, d6, a0, a1, X):
+    N = Z = V = C = 0
+    _d = d5 & 0xFF
+    _r = _d | 16
+    N = _r >> 7
+    Z = _r == 0
+    C = 0
+    d5 = d5 & 0xFFFFFF00 | _r
+    a0 = (a0 - 2) & 0xFFFFFFFF
+    d0, N, Z, V, C = divu(rw(a0), d0, N, Z, C)
+    _d = d6 & 0xFF
+    _r = _d | 121
+    N = _r >> 7
+    V = 0
+    C = 0
+    d6 = d6 & 0xFFFFFF00 | _r
+    _ad = a0 + 28496
+    _d = rb(_ad)
+    Z = not (_d & 1)
+    wb(_ad, _d | 1)
+    d0, a1, X, N, Z, V, C = f_093150(d0, X, N, Z, V, C)
+    return d0, d5, d6, a0, a1, X, N, Z, V, C
+
+
+def g_093140(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d5, d6, a0, a1, X, N, Z, V, C = f_093140(d0, d5, d6, a0, a1, X)
+
+
+def f_093148(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2280) & 0xFFFF
+    C = 2280 > _d
+    V = ((2280 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093150(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093148(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093148(d0, a1, X)
+
+
+def f_093150(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093158
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093150(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093150(d0, X, N, Z, V, C)
+
+
+def f_093158(b=0x093158):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    d6 |= 0x79
+    _d = d0 & 0xFF
+    _r = _d | 16
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    d0 = d0 & 0xFFFFFF00 | _r
+    if (not Z and N == V):
+        _r = exception(4, 0x0930EA)
+        if _r != 0x0930EA:
+            return _r
+        return JUMP | 0x0930EA
+    return 0x80093162
+
+
+def f_09315A(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6E88] << 8 | M[0x6E89])
+    _r = (_d - 0) & 0xFFFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093162(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09315A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09315A(d0, X)
+
+
+def f_093162(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x09316A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093162(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093162(d0, X, N, Z, V, C)
+
+
+def f_09317E(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2632) & 0xFFFF
+    C = 2632 > _d
+    V = ((2632 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09318E
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09317E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09317E(d0, X)
+
+
+def f_09318E(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_093198(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_09318E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_09318E(d0, d1, d2, d6, a1, X)
+
+
+def f_093190(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093198(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093190(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093190(d0, a1, X)
+
+
+def f_093198(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x0931A0
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093198(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093198(d0, X, N, Z, V, C)
+
+
 def f_0934E2(d0, X):
     N = Z = V = C = 0
     _d = (M[0x6F50] << 8 | M[0x6F51])
@@ -248018,20 +252970,47 @@ def g_0934F0(b=None):
     X, N, Z, V, C = f_0934F0(X, N, Z, V, C)
 
 
-def f_0934F2(d0, d1, d2, d6, X):
+def f_0934F2(d0, d1, d2, d6, a1, X):
     N = Z = V = C = 0
     d6 |= 0x39
     d1 |= 0x10
     _r, N, Z, V, C = sh_rol(d2, 1, 32)
     d2 = _r
-    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
-    a1 = 0x093504
+    d0, a1, X, N, Z, V, C = f_0934FC(d0, X, N, Z, V, C)
     return d0, d1, d2, d6, a1, X, N, Z, V, C
 
 
 def g_0934F2(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d6, a1, X, N, Z, V, C = f_0934F2(d0, d1, d2, d6, X)
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_0934F2(d0, d1, d2, d6, a1, X)
+
+
+def f_0934F4(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0934FC(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0934F4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0934F4(d0, a1, X)
+
+
+def f_0934FC(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x093504
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0934FC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0934FC(d0, X, N, Z, V, C)
 
 
 def f_093512(d0, X):
@@ -248052,20 +253031,507 @@ def g_093512(b=None):
     d0, a1, X, N, Z, V, C = f_093512(d0, X)
 
 
-def f_093522(d0, d1, d2, d6, X):
+def f_093522(d0, d1, d2, d6, a1, X):
     N = Z = V = C = 0
     d6 |= 0x39
     d1 |= 0x10
     _r, N, Z, V, C = sh_rol(d2, 1, 32)
     d2 = _r
-    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
-    a1 = 0x093534
+    d0, a1, X, N, Z, V, C = f_09352C(d0, X, N, Z, V, C)
     return d0, d1, d2, d6, a1, X, N, Z, V, C
 
 
 def g_093522(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d1, d2, d6, a1, X, N, Z, V, C = f_093522(d0, d1, d2, d6, X)
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_093522(d0, d1, d2, d6, a1, X)
+
+
+def f_093524(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_09352C(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093524(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093524(d0, a1, X)
+
+
+def f_09352C(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x093534
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09352C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09352C(d0, X, N, Z, V, C)
+
+
+def f_093798(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 176) & 0xFFFF
+    C = 176 > _d
+    V = ((176 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0937A8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093798(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093798(d0, X)
+
+
+def f_0937A8(d0, a0, a1, X):
+    N = Z = V = C = 0
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 40
+    wb(_ad, _r)
+    a0 = (a0 - 4) & 0xFFFFFFFF
+    _ad = a0
+    _d = rl(_ad)
+    _r = _d | 396409
+    wl(_ad, _r)
+    _m = 1 << (d0 & 31)
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 80
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_0937B8(d0, X, N, Z, V, C)
+    return d0, a0, a1, X, N, Z, V, C
+
+
+def g_0937A8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a0, a1, X, N, Z, V, C = f_0937A8(d0, a0, a1, X)
+
+
+def f_0937B0(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 256) & 0xFFFF
+    C = 256 > _d
+    V = ((256 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0937B8(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0937B0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0937B0(d0, a1, X)
+
+
+def f_0937B8(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0937C0
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0937B8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0937B8(d0, X, N, Z, V, C)
+
+
+def f_0937C0(d0, a0, a1, X):
+    N = Z = V = C = 0
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 104
+    wb(_ad, _r)
+    a0 = (a0 - 4) & 0xFFFFFFFF
+    _ad = a0
+    _d = rl(_ad)
+    _r = _d | 396409
+    wl(_ad, _r)
+    _m = 1 << (d0 & 31)
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 80
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_0937D0(d0, X, N, Z, V, C)
+    return d0, a0, a1, X, N, Z, V, C
+
+
+def g_0937C0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a0, a1, X, N, Z, V, C = f_0937C0(d0, a0, a1, X)
+
+
+def f_0937C8(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 256) & 0xFFFF
+    C = 256 > _d
+    V = ((256 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0937D0(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0937C8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0937C8(d0, a1, X)
+
+
+def f_0937D0(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0937D8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0937D0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0937D0(d0, X, N, Z, V, C)
+
+
+def f_0937EE(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 320) & 0xFFFF
+    C = 320 > _d
+    V = ((320 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0937FE
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0937EE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0937EE(d0, X)
+
+
+def f_093830(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 768) & 0xFFFF
+    C = 768 > _d
+    V = ((768 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093840
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093830(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093830(d0, X)
+
+
+def f_09384E(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1288) & 0xFFFF
+    C = 1288 > _d
+    V = ((1288 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09385E
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09384E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09384E(d0, X)
+
+
+def f_09385E(d0, d2, a0, a1, X):
+    N = Z = V = C = 0
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 40
+    wb(_ad, _r)
+    a0 = (a0 - 4) & 0xFFFFFFFF
+    _ad = a0
+    _d = rl(_ad)
+    _r = _d | 396409
+    wl(_ad, _r)
+    _p = a0; a0 = (_p + 1) & 0xFFFFFFFF
+    _ad = _p
+    _d = rb(_ad)
+    _m = 1 << (d2 & 7)
+    wb(_ad, _d ^ _m)
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 80
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_09386E(d0, X, N, Z, V, C)
+    return d0, a0, a1, X, N, Z, V, C
+
+
+def g_09385E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a0, a1, X, N, Z, V, C = f_09385E(d0, d2, a0, a1, X)
+
+
+def f_093866(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1368) & 0xFFFF
+    C = 1368 > _d
+    V = ((1368 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_09386E(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093866(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093866(d0, a1, X)
+
+
+def f_09386E(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093876
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09386E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09386E(d0, X, N, Z, V, C)
+
+
+def f_093876(b=0x093876):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 136
+    wb(_ad, _r)
+    a0 = (a0 - 4) & 0xFFFFFFFF
+    _ad = a0
+    _d = rl(_ad)
+    _r = _d | 396409
+    wl(_ad, _r)
+    _d = d0 & 0xFFFF
+    _r = _d + 16
+    C = _r >> 16; X = C
+    _r &= 0xFFFF
+    V = ((16 ^ _r) & (_d ^ _r)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFF0000 | _r
+    if (Z or N != V):
+        _ad = a0
+        _d = rb(_ad)
+        _r = _d | 108
+        N = _r >> 7
+        Z = _r == 0
+        V = 0
+        C = 0
+        wb(_ad, _r)
+        _r = exception(4, 0x0938DA)
+        if _r != 0x0938DA:
+            return _r
+        return JUMP | 0x0938DA
+    return 0x80093886
+
+
+def f_09387E(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1600) & 0xFFFF
+    C = 1600 > _d
+    V = ((1600 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093886(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09387E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09387E(d0, X)
+
+
+def f_093886(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09388E
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093886(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093886(d0, X, N, Z, V, C)
+
+
+def f_09388E(d0, d6, a0, a1):
+    X = N = Z = V = C = 0
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 40
+    wb(_ad, _r)
+    a0 = (a0 - 4) & 0xFFFFFFFF
+    _ad = a0
+    _d = rl(_ad)
+    _r = _d | 396409
+    wl(_ad, _r)
+    _ad = a0 + 80 + d6
+    _d = rw(_ad)
+    _r = _d + 16
+    C = _r >> 16; X = C
+    _r &= 0xFFFF
+    V = ((16 ^ _r) & (_d ^ _r)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    ww(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_09389E(d0, X, N, Z, V, C)
+    return d0, a0, a1, X, N, Z, V, C
+
+
+def g_09388E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a0, a1, X, N, Z, V, C = f_09388E(d0, d6, a0, a1)
+
+
+def f_093896(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1648) & 0xFFFF
+    C = 1648 > _d
+    V = ((1648 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_09389E(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093896(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093896(d0, a1, X)
+
+
+def f_09389E(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0938A6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09389E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09389E(d0, X, N, Z, V, C)
+
+
+def f_0938A6(d1, d4, a0, X):
+    N = Z = V = C = 0
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 136
+    wb(_ad, _r)
+    a0 = (a0 - 4) & 0xFFFFFFFF
+    _ad = a0
+    _d = rl(_ad)
+    _r = _d | 1315836
+    wl(_ad, _r)
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d4, 1, 32)
+    d4 = _r
+    a0, X, N, Z, V, C = f_0938B6(X, N, Z, V, C)
+    return d1, d4, a0, X, N, Z, V, C
+
+
+def g_0938A6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d1, d4, a0, X, N, Z, V, C = f_0938A6(d1, d4, a0, X)
+
+
+def f_0938AE(a0, X):
+    N = Z = V = C = 0
+    _r = 1
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    M[0xE39C] = _r
+    a0, X, N, Z, V, C = f_0938B6(X, N, Z, V, C)
+    return a0, X, N, Z, V, C
+
+
+def g_0938AE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_0938AE(a0, X)
+
+
+def f_0938B6(X, N, Z, V, C):
+    a0 = 0x0938BC
+    return a0, X, N, Z, V, C
+
+
+def g_0938B6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_0938B6(X, N, Z, V, C)
+
+
+def f_0938BC(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_0938C6(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_0938BC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_0938BC(d0, d1, d2, d6, a1, X)
+
+
+def f_0938BE(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0938C6(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0938BE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0938BE(d0, a1, X)
+
+
+def f_0938C6(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x0938CE
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0938C6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0938C6(d0, X, N, Z, V, C)
 
 
 def f_09393C(d0, X):
@@ -248086,7 +253552,7 @@ def g_09393C(b=None):
     d0, a1, X, N, Z, V, C = f_09393C(d0, X)
 
 
-def f_09394C(d0, d5, d6, a0, a4, X):
+def f_09394C(d0, d5, d6, a0, a1, a4, X):
     N = Z = V = C = 0
     d5 |= 0x10
     a4 = (a4 - 2) & 0xFFFFFFFF
@@ -248104,14 +253570,130 @@ def f_09394C(d0, d5, d6, a0, a4, X):
     V = 0
     C = 0
     wb(_ad, _r)
-    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
-    a1 = 0x093964
+    d0, a1, X, N, Z, V, C = f_09395C(d0, X, N, Z, V, C)
     return d0, d5, d6, a1, a4, X, N, Z, V, C
 
 
 def g_09394C(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d5, d6, a1, a4, X, N, Z, V, C = f_09394C(d0, d5, d6, a0, a4, X)
+    d0, d5, d6, a1, a4, X, N, Z, V, C = f_09394C(d0, d5, d6, a0, a1, a4, X)
+
+
+def f_093954(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 336) & 0xFFFF
+    C = 336 > _d
+    V = ((336 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_09395C(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093954(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093954(d0, a1, X)
+
+
+def f_09395C(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093964
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09395C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09395C(d0, X, N, Z, V, C)
+
+
+def f_093998(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 560) & 0xFFFF
+    C = 560 > _d
+    V = ((560 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0939A8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093998(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093998(d0, X)
+
+
+def f_0939DA(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F54] << 8 | M[0x6F55])
+    _r = (_d - 640) & 0xFFFF
+    C = 640 > _d
+    V = ((640 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0939E2(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0939DA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0939DA(d0, X)
+
+
+def f_0939E2(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0939EA
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0939E2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0939E2(d0, X, N, Z, V, C)
+
+
+def f_0939EA(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_0939F4(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_0939EA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_0939EA(d0, d1, d2, d6, a1, X)
+
+
+def f_0939EC(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_0939F4(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0939EC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0939EC(d0, a1, X)
+
+
+def f_0939F4(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x0939FC
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0939F4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0939F4(d0, X, N, Z, V, C)
 
 
 def f_093A10(d0, X):
@@ -248147,12 +253729,333 @@ def f_093A20(b=0x093A20):
         if _r != 0x0939B2:
             return _r
         return JUMP | 0x0939B2
+    return 0x80093A2A
+
+
+def f_093A22(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6E88] << 8 | M[0x6E89])
+    _r = (_d - 0) & 0xFFFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093A2A(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093A22(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A22(d0, X)
+
+
+def f_093A2A(d0, X, N, Z, V, C):
     d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
     a1 = 0x093A32
-    return pop4()
+    return d0, a1, X, N, Z, V, C
 
 
-def f_094512(d0, d3, a4, X):
+def g_093A2A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A2A(d0, X, N, Z, V, C)
+
+
+def f_093A40(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1650) & 0xFFFF
+    C = 1650 > _d
+    V = ((1650 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093A50
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093A40(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A40(d0, X)
+
+
+def f_093A50(b=0x093A50):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, a7, X, N, Z, V, C
+    d6 |= 0x79
+    _d = d0 & 0xFF
+    _r = _d | 16
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    d0 = d0 & 0xFFFFFF00 | _r
+    if (not Z and N == V):
+        _T[0] += 1
+        if _T[0] > LIMIT:
+            if watchdog(0x0939E2) != 0x0939E2: raise Redirect(0x0939E2)
+        return 0x800939E2
+    d0, a1, X, N, Z, V, C = f_093A5A(d0, X, N, Z, V, C)
+    return
+
+
+def f_093A52(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6E88] << 8 | M[0x6E89])
+    _r = (_d - 0) & 0xFFFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093A5A(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093A52(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A52(d0, X)
+
+
+def f_093A5A(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x093A62
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093A5A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A5A(d0, X, N, Z, V, C)
+
+
+def f_093A70(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2000) & 0xFFFF
+    C = 2000 > _d
+    V = ((2000 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093A80
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093A70(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A70(d0, X)
+
+
+def f_093A80(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_093A8A(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_093A80(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_093A80(d0, d1, d2, d6, a1, X)
+
+
+def f_093A82(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093A8A(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093A82(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A82(d0, a1, X)
+
+
+def f_093A8A(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x093A92
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093A8A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093A8A(d0, X, N, Z, V, C)
+
+
+def f_093AA0(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2384) & 0xFFFF
+    C = 2384 > _d
+    V = ((2384 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093AB0
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093AA0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093AA0(d0, X)
+
+
+def f_093AB0(d0, d1, d2, d6, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x39
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d2, 1, 32)
+    d2 = _r
+    d0, a1, X, N, Z, V, C = f_093ABA(d0, X, N, Z, V, C)
+    return d0, d1, d2, d6, a1, X, N, Z, V, C
+
+
+def g_093AB0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d1, d2, d6, a1, X, N, Z, V, C = f_093AB0(d0, d1, d2, d6, a1, X)
+
+
+def f_093AB2(d0, a1, X):
+    N = Z = V = C = 0
+    _d = M[0xE39A]
+    _r = (_d - 1) & 0xFF
+    C = 1 > _d
+    V = ((1 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_093ABA(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093AB2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093AB2(d0, a1, X)
+
+
+def f_093ABA(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if (not Z) else 0)
+    a1 = 0x093AC2
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093ABA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093ABA(d0, X, N, Z, V, C)
+
+
+def f_093AD0(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2384) & 0xFFFF
+    C = 2384 > _d
+    V = ((2384 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093AE0
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093AD0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093AD0(d0, X)
+
+
+def f_093B14(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2800) & 0xFFFF
+    C = 2800 > _d
+    V = ((2800 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093B24
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093B14(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093B14(d0, X)
+
+
+def f_093B32(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2880) & 0xFFFF
+    C = 2880 > _d
+    V = ((2880 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093B42
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093B32(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093B32(d0, X)
+
+
+def f_093B4A(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3136) & 0xFFFF
+    C = 3136 > _d
+    V = ((3136 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093B5A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093B4A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093B4A(d0, X)
+
+
+def f_093B70(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3248) & 0xFFFF
+    C = 3248 > _d
+    V = ((3248 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093B80
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093B70(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093B70(d0, X)
+
+
+def f_093BB2(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3424) & 0xFFFF
+    C = 3424 > _d
+    V = ((3424 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x093BC2
+    return d0, a1, X, N, Z, V, C
+
+
+def g_093BB2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_093BB2(d0, X)
+
+
+def f_094512(d0, d3, a0, a4, X):
     N = Z = V = C = 0
     _ad = a4
     _d = rb(_ad)
@@ -248161,13 +254064,58 @@ def f_094512(d0, d3, a4, X):
     d0 |= 0x10
     _r, N, Z, V, C = sh_rol(d3, 1, 32)
     d3 = _r
-    a0 = 0x094522
+    a0, X, N, Z, V, C = f_09451C(X, N, Z, V, C)
     return d0, d3, a0, X, N, Z, V, C
 
 
 def g_094512(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d3, a0, X, N, Z, V, C = f_094512(d0, d3, a4, X)
+    d0, d3, a0, X, N, Z, V, C = f_094512(d0, d3, a0, a4, X)
+
+
+def f_094514(a0, X):
+    N = Z = V = C = 0
+    _r = 0
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    M[0xE39B] = _r
+    a0, X, N, Z, V, C = f_09451C(X, N, Z, V, C)
+    return a0, X, N, Z, V, C
+
+
+def g_094514(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_094514(a0, X)
+
+
+def f_09451C(X, N, Z, V, C):
+    a0 = 0x094522
+    return a0, X, N, Z, V, C
+
+
+def g_09451C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_09451C(X, N, Z, V, C)
+
+
+def f_09474A(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 800) & 0xFFFF
+    C = 800 > _d
+    V = ((800 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x09475A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09474A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09474A(d0, X)
 
 
 def f_09476A(d0, X):
@@ -248188,6 +254136,42 @@ def g_09476A(b=None):
     d0, a1, X, N, Z, V, C = f_09476A(d0, X)
 
 
+def f_09477C(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x09478C
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09477C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09477C(d0, X)
+
+
+def f_0949BC(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1408) & 0xFFFF
+    C = 1408 > _d
+    V = ((1408 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0949CC
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0949BC(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0949BC(d0, X)
+
+
 def f_0949DC(d0, X):
     N = Z = V = C = 0
     _d = (M[0x6F50] << 8 | M[0x6F51])
@@ -248206,7 +254190,374 @@ def g_0949DC(b=None):
     d0, a1, X, N, Z, V, C = f_0949DC(d0, X)
 
 
-def f_094F10(d0, d6, a0, X):
+def f_0949EE(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x0949FE
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0949EE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0949EE(d0, X)
+
+
+def f_094C30(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 736) & 0xFFFF
+    C = 736 > _d
+    V = ((736 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094C40
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094C30(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094C30(d0, X)
+
+
+def f_094C40(d0, d2, d5, d6, a0, a1, X):
+    N = Z = V = C = 0
+    _d = d5 & 0xFF
+    _r = _d | 16
+    N = _r >> 7
+    Z = _r == 0
+    C = 0
+    d5 = d5 & 0xFFFFFF00 | _r
+    a0 = (a0 - 2) & 0xFFFFFFFF
+    d0, N, Z, V, C = divu(rw(a0), d0, N, Z, C)
+    d6 |= 0x79
+    a0 = (a0 - 1) & 0xFFFFFFFF
+    _ad = a0
+    _d = rb(_ad)
+    _m = 1 << (d2 & 7)
+    wb(_ad, _d | _m)
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 80
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_094C50(d0, X, N, Z, V, C)
+    return d0, d5, d6, a0, a1, X, N, Z, V, C
+
+
+def g_094C40(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d5, d6, a0, a1, X, N, Z, V, C = f_094C40(d0, d2, d5, d6, a0, a1, X)
+
+
+def f_094C48(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1504) & 0xFFFF
+    C = 1504 > _d
+    V = ((1504 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_094C50(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094C48(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094C48(d0, a1, X)
+
+
+def f_094C50(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094C58
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094C50(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094C50(d0, X, N, Z, V, C)
+
+
+def f_094C8C(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1536) & 0xFFFF
+    C = 1536 > _d
+    V = ((1536 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094C9C
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094C8C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094C8C(d0, X)
+
+
+def f_094CCE(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1600) & 0xFFFF
+    C = 1600 > _d
+    V = ((1600 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094CDE
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094CCE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094CCE(d0, X)
+
+
+def f_094D04(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1824) & 0xFFFF
+    C = 1824 > _d
+    V = ((1824 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094D14
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094D04(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094D04(d0, X)
+
+
+def f_094D4A(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2464) & 0xFFFF
+    C = 2464 > _d
+    V = ((2464 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094D5A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094D4A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094D4A(d0, X)
+
+
+def f_094D82(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2544) & 0xFFFF
+    C = 2544 > _d
+    V = ((2544 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094D92
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094D82(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094D82(d0, X)
+
+
+def f_094DC4(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2592) & 0xFFFF
+    C = 2592 > _d
+    V = ((2592 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094DD4
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094DC4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094DC4(d0, X)
+
+
+def f_094DFA(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2816) & 0xFFFF
+    C = 2816 > _d
+    V = ((2816 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094E0A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094DFA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094DFA(d0, X)
+
+
+def f_094E3C(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2880) & 0xFFFF
+    C = 2880 > _d
+    V = ((2880 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094E4C
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094E3C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094E3C(d0, X)
+
+
+def f_094E5C(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2976) & 0xFFFF
+    C = 2976 > _d
+    V = ((2976 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094E6C
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094E5C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094E5C(d0, X)
+
+
+def f_094EA0(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2976) & 0xFFFF
+    C = 2976 > _d
+    V = ((2976 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094EB0
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094EA0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094EA0(d0, X)
+
+
+def f_094EB0(d0, d5, d6, a0, a1, a3, X):
+    N = Z = V = C = 0
+    _ad = a3
+    _d = rb(_ad)
+    _r = _d | 179
+    wb(_ad, _r)
+    d6 |= 0x79
+    _m = 1 << (d5 & 31)
+    d0 = d0 | _m
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 80
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_094EBE(d0, X, N, Z, V, C)
+    return d0, d6, a1, X, N, Z, V, C
+
+
+def g_094EB0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d6, a1, X, N, Z, V, C = f_094EB0(d0, d5, d6, a0, a1, a3, X)
+
+
+def f_094EB6(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3008) & 0xFFFF
+    C = 3008 > _d
+    V = ((3008 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_094EBE(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094EB6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094EB6(d0, a1, X)
+
+
+def f_094EBE(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094EC6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094EBE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094EBE(d0, X, N, Z, V, C)
+
+
+def f_094EEE(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3296) & 0xFFFF
+    C = 3296 > _d
+    V = ((3296 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094EFE
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094EEE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094EEE(d0, X)
+
+
+def f_094F00(X):
+    N = Z = V = C = 0
+    _r = 4294901760
+    N = _r >> 31
+    Z = _r == 0
+    V = 0
+    C = 0
+    _w = _r
+    M[0x6F64] = _w >> 24; M[0x6F65] = _w >> 16 & 255; M[0x6F66] = _w >> 8 & 255; M[0x6F67] = _w & 255
+    a0 = 0x094F10
+    return a0, X, N, Z, V, C
+
+
+def g_094F00(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_094F00(X)
+
+
+def f_094F10(d0, d6, a0, a1, X):
     N = Z = V = C = 0
     d6 |= 0x79
     a0 = (a0 - 1) & 0xFFFFFFFF
@@ -248221,14 +254572,163 @@ def f_094F10(d0, d6, a0, X):
     V = 0
     C = 0
     wb(_ad, _r)
-    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
-    a1 = 0x094F22
+    d0, a1, X, N, Z, V, C = f_094F1A(d0, X, N, Z, V, C)
     return d0, d6, a0, a1, X, N, Z, V, C
 
 
 def g_094F10(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d6, a0, a1, X, N, Z, V, C = f_094F10(d0, d6, a0, X)
+    d0, d6, a0, a1, X, N, Z, V, C = f_094F10(d0, d6, a0, a1, X)
+
+
+def f_094F12(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3360) & 0xFFFF
+    C = 3360 > _d
+    V = ((3360 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_094F1A(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094F12(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094F12(d0, a1, X)
+
+
+def f_094F1A(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094F22
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094F1A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094F1A(d0, X, N, Z, V, C)
+
+
+def f_094F56(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3456) & 0xFFFF
+    C = 3456 > _d
+    V = ((3456 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094F66
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094F56(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094F56(d0, X)
+
+
+def f_094FBE(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3520) & 0xFFFF
+    C = 3520 > _d
+    V = ((3520 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094FCE
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094FBE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094FBE(d0, X)
+
+
+def f_094FD0(X):
+    N = Z = V = C = 0
+    _r = 0
+    N = _r >> 31
+    Z = _r == 0
+    V = 0
+    C = 0
+    _w = _r
+    M[0x6F64] = _w >> 24; M[0x6F65] = _w >> 16 & 255; M[0x6F66] = _w >> 8 & 255; M[0x6F67] = _w & 255
+    a0 = 0x094FE0
+    return a0, X, N, Z, V, C
+
+
+def g_094FD0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_094FD0(X)
+
+
+def f_094FE0(d0, d6, a0, a1, X):
+    N = Z = V = C = 0
+    d6 |= 0x79
+    _m = 1 << (d6 & 31)
+    d0 = d0 | _m
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 80
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_094FEA(d0, X, N, Z, V, C)
+    return d0, d6, a1, X, N, Z, V, C
+
+
+def g_094FE0(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d6, a1, X, N, Z, V, C = f_094FE0(d0, d6, a0, a1, X)
+
+
+def f_094FE2(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3520) & 0xFFFF
+    C = 3520 > _d
+    V = ((3520 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_094FEA(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094FE2(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094FE2(d0, a1, X)
+
+
+def f_094FEA(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x094FF2
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094FEA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094FEA(d0, X, N, Z, V, C)
+
+
+def f_094FF8(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3600) & 0xFFFF
+    C = 3600 > _d
+    V = ((3600 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095008
+    return d0, a1, X, N, Z, V, C
+
+
+def g_094FF8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_094FF8(d0, X)
 
 
 def f_095010(d0, X):
@@ -248249,6 +254749,24 @@ def g_095010(b=None):
     d0, a1, X, N, Z, V, C = f_095010(d0, X)
 
 
+def f_095052(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 3824) & 0xFFFF
+    C = 3824 > _d
+    V = ((3824 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095062
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095052(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095052(d0, X)
+
+
 def f_095072(d0, X):
     N = Z = V = C = 0
     _d = (M[0x6F50] << 8 | M[0x6F51])
@@ -248265,6 +254783,78 @@ def f_095072(d0, X):
 def g_095072(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
     d0, a1, X, N, Z, V, C = f_095072(d0, X)
+
+
+def f_095084(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x095094
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095084(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095084(d0, X)
+
+
+def f_095306(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 688) & 0xFFFF
+    C = 688 > _d
+    V = ((688 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095316
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095306(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095306(d0, X)
+
+
+def f_095348(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1152) & 0xFFFF
+    C = 1152 > _d
+    V = ((1152 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095358
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095348(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095348(d0, X)
+
+
+def f_095368(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1264) & 0xFFFF
+    C = 1264 > _d
+    V = ((1264 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095378
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095368(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095368(d0, X)
 
 
 def f_095388(d0, X):
@@ -248285,7 +254875,88 @@ def g_095388(b=None):
     d0, a1, X, N, Z, V, C = f_095388(d0, X)
 
 
-def f_095690(d0, d3, a4, X):
+def f_09539A(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x0953AA
+    return d0, a1, X, N, Z, V, C
+
+
+def g_09539A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_09539A(d0, X)
+
+
+def f_095634(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 832) & 0xFFFF
+    C = 832 > _d
+    V = ((832 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095644
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095634(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095634(d0, X)
+
+
+def f_095644(d1, d3, a0, a4, X):
+    N = Z = V = C = 0
+    _ad = a4
+    _d = rb(_ad)
+    _r = _d | 252
+    wb(_ad, _r)
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d3, 1, 32)
+    d3 = _r
+    a0, X, N, Z, V, C = f_09564E(X, N, Z, V, C)
+    return d1, d3, a0, X, N, Z, V, C
+
+
+def g_095644(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d1, d3, a0, X, N, Z, V, C = f_095644(d1, d3, a0, a4, X)
+
+
+def f_095646(a0, X):
+    N = Z = V = C = 0
+    _r = 1
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    M[0xE39B] = _r
+    a0, X, N, Z, V, C = f_09564E(X, N, Z, V, C)
+    return a0, X, N, Z, V, C
+
+
+def g_095646(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_095646(a0, X)
+
+
+def f_09564E(X, N, Z, V, C):
+    a0 = 0x095654
+    return a0, X, N, Z, V, C
+
+
+def g_09564E(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_09564E(X, N, Z, V, C)
+
+
+def f_095690(d0, d3, a0, a4, X):
     N = Z = V = C = 0
     _ad = a4
     _d = rb(_ad)
@@ -248294,13 +254965,58 @@ def f_095690(d0, d3, a4, X):
     d0 |= 0x10
     _r, N, Z, V, C = sh_rol(d3, 1, 32)
     d3 = _r
-    a0 = 0x0956A0
+    a0, X, N, Z, V, C = f_09569A(X, N, Z, V, C)
     return d0, d3, a0, X, N, Z, V, C
 
 
 def g_095690(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
-    d0, d3, a0, X, N, Z, V, C = f_095690(d0, d3, a4, X)
+    d0, d3, a0, X, N, Z, V, C = f_095690(d0, d3, a0, a4, X)
+
+
+def f_095692(a0, X):
+    N = Z = V = C = 0
+    _r = 0
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    M[0xE39B] = _r
+    a0, X, N, Z, V, C = f_09569A(X, N, Z, V, C)
+    return a0, X, N, Z, V, C
+
+
+def g_095692(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_095692(a0, X)
+
+
+def f_09569A(X, N, Z, V, C):
+    a0 = 0x0956A0
+    return a0, X, N, Z, V, C
+
+
+def g_09569A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_09569A(X, N, Z, V, C)
+
+
+def f_0958C8(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 800) & 0xFFFF
+    C = 800 > _d
+    V = ((800 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x0958D8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0958C8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0958C8(d0, X)
 
 
 def f_0958E8(d0, X):
@@ -248321,6 +255037,60 @@ def g_0958E8(b=None):
     d0, a1, X, N, Z, V, C = f_0958E8(d0, X)
 
 
+def f_0958FA(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x09590A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_0958FA(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_0958FA(d0, X)
+
+
+def f_095B72(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2384) & 0xFFFF
+    C = 2384 > _d
+    V = ((2384 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095B82
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095B72(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095B72(d0, X)
+
+
+def f_095BB6(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2656) & 0xFFFF
+    C = 2656 > _d
+    V = ((2656 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095BC6
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095BB6(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095BB6(d0, X)
+
+
 def f_095BD6(d0, X):
     N = Z = V = C = 0
     _d = (M[0x6F50] << 8 | M[0x6F51])
@@ -248337,6 +255107,138 @@ def f_095BD6(d0, X):
 def g_095BD6(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
     d0, a1, X, N, Z, V, C = f_095BD6(d0, X)
+
+
+def f_095BE8(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x095BF8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095BE8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095BE8(d0, X)
+
+
+def f_095E2A(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 736) & 0xFFFF
+    C = 736 > _d
+    V = ((736 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095E3A
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095E2A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095E2A(d0, X)
+
+
+def f_095E3A(d0, d2, d5, d6, a0, a1, X):
+    N = Z = V = C = 0
+    _d = d5 & 0xFF
+    _r = _d | 16
+    N = _r >> 7
+    Z = _r == 0
+    C = 0
+    d5 = d5 & 0xFFFFFF00 | _r
+    a0 = (a0 - 2) & 0xFFFFFFFF
+    d0, N, Z, V, C = divu(rw(a0), d0, N, Z, C)
+    d6 |= 0x79
+    _ad = a0
+    _d = rb(_ad)
+    _m = 1 << (d2 & 7)
+    wb(_ad, _d & ~_m & 0xFF)
+    _ad = a0
+    _d = rb(_ad)
+    _r = _d | 80
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    wb(_ad, _r)
+    d0, a1, X, N, Z, V, C = f_095E4A(d0, X, N, Z, V, C)
+    return d0, d5, d6, a0, a1, X, N, Z, V, C
+
+
+def g_095E3A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, d5, d6, a0, a1, X, N, Z, V, C = f_095E3A(d0, d2, d5, d6, a0, a1, X)
+
+
+def f_095E42(d0, a1, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1424) & 0xFFFF
+    C = 1424 > _d
+    V = ((1424 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0, a1, X, N, Z, V, C = f_095E4A(d0, X, N, Z, V, C)
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095E42(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095E42(d0, a1, X)
+
+
+def f_095E4A(d0, X, N, Z, V, C):
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095E52
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095E4A(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095E4A(d0, X, N, Z, V, C)
+
+
+def f_095E84(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1504) & 0xFFFF
+    C = 1504 > _d
+    V = ((1504 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095E94
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095E84(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095E84(d0, X)
+
+
+def f_095EC8(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1536) & 0xFFFF
+    C = 1536 > _d
+    V = ((1536 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095ED8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095EC8(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095EC8(d0, X)
 
 
 def f_095F0A(d0, X):
@@ -248357,6 +255259,78 @@ def g_095F0A(b=None):
     d0, a1, X, N, Z, V, C = f_095F0A(d0, X)
 
 
+def f_095F40(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2432) & 0xFFFF
+    C = 2432 > _d
+    V = ((2432 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095F50
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095F40(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095F40(d0, X)
+
+
+def f_095F86(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2464) & 0xFFFF
+    C = 2464 > _d
+    V = ((2464 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095F96
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095F86(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095F86(d0, X)
+
+
+def f_095FBE(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2592) & 0xFFFF
+    C = 2592 > _d
+    V = ((2592 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x095FCE
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095FBE(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095FBE(d0, X)
+
+
+def f_095FF4(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 2576) & 0xFFFF
+    C = 2576 > _d
+    V = ((2576 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x096004
+    return d0, a1, X, N, Z, V, C
+
+
+def g_095FF4(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_095FF4(d0, X)
+
+
 def f_096014(d0, X):
     N = Z = V = C = 0
     _d = (M[0x6F50] << 8 | M[0x6F51])
@@ -248375,6 +255349,42 @@ def g_096014(b=None):
     d0, a1, X, N, Z, V, C = f_096014(d0, X)
 
 
+def f_096026(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x096036
+    return d0, a1, X, N, Z, V, C
+
+
+def g_096026(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_096026(d0, X)
+
+
+def f_096266(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 1312) & 0xFFFF
+    C = 1312 > _d
+    V = ((1312 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x096276
+    return d0, a1, X, N, Z, V, C
+
+
+def g_096266(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_096266(d0, X)
+
+
 def f_096286(d0, X):
     N = Z = V = C = 0
     _d = (M[0x6F50] << 8 | M[0x6F51])
@@ -248391,6 +255401,87 @@ def f_096286(d0, X):
 def g_096286(b=None):
     global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
     d0, a1, X, N, Z, V, C = f_096286(d0, X)
+
+
+def f_096298(d0, X):
+    N = Z = V = C = 0
+    _d = M[0xA2CF]
+    _r = (_d - 0) & 0xFF
+    C = 0 > _d
+    V = ((0 ^ _d) & (_r ^ _d)) >> 7 & 1
+    N = _r >> 7
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if Z else 0)
+    a1 = 0x0962A8
+    return d0, a1, X, N, Z, V, C
+
+
+def g_096298(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_096298(d0, X)
+
+
+def f_096532(d0, X):
+    N = Z = V = C = 0
+    _d = (M[0x6F50] << 8 | M[0x6F51])
+    _r = (_d - 832) & 0xFFFF
+    C = 832 > _d
+    V = ((832 ^ _d) & (_r ^ _d)) >> 15 & 1
+    N = _r >> 15
+    Z = _r == 0
+    d0 = d0 & 0xFFFFFF00 | (255 if C else 0)
+    a1 = 0x096542
+    return d0, a1, X, N, Z, V, C
+
+
+def g_096532(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d0, a1, X, N, Z, V, C = f_096532(d0, X)
+
+
+def f_096542(d1, d3, a0, a4, X):
+    N = Z = V = C = 0
+    _ad = a4
+    _d = rb(_ad)
+    _r = _d | 252
+    wb(_ad, _r)
+    d1 |= 0x10
+    _r, N, Z, V, C = sh_rol(d3, 1, 32)
+    d3 = _r
+    a0, X, N, Z, V, C = f_09654C(X, N, Z, V, C)
+    return d1, d3, a0, X, N, Z, V, C
+
+
+def g_096542(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    d1, d3, a0, X, N, Z, V, C = f_096542(d1, d3, a0, a4, X)
+
+
+def f_096544(a0, X):
+    N = Z = V = C = 0
+    _r = 1
+    N = _r >> 7
+    Z = _r == 0
+    V = 0
+    C = 0
+    M[0xE39B] = _r
+    a0, X, N, Z, V, C = f_09654C(X, N, Z, V, C)
+    return a0, X, N, Z, V, C
+
+
+def g_096544(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_096544(a0, X)
+
+
+def f_09654C(X, N, Z, V, C):
+    a0 = 0x096552
+    return a0, X, N, Z, V, C
+
+
+def g_09654C(b=None):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X, N, Z, V, C
+    a0, X, N, Z, V, C = f_09654C(X, N, Z, V, C)
 
 
 def f_0967C0(d0, d1, X):
@@ -248837,13 +255928,13 @@ def g_096A0E(b=None):
 def f_096A5A(d0, d1, d4):
     X = N = Z = V = C = 0
     d2 = (M[0x6F50] << 24 | M[0x6F51] << 16 | M[0x6F52] << 8 | M[0x6F53])
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d2 = ((d2 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d2 = asr32(d2, 8)
+    d2 = asr32(d2, 8)
     d0 = d0 & 0xFFFF0000 | (d0 - (d2 & 0xFFFF)) & 0xFFFF
     d0 = d0 & 0xFFFF0000 | (d0 + 1) & 0xFFFF
     d3 = (M[0x6F54] << 24 | M[0x6F55] << 16 | M[0x6F56] << 8 | M[0x6F57])
-    d3 = ((d3 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
-    d3 = ((d3 ^ 0x80000000) - 0x80000000 >> 8) & 0xFFFFFFFF
+    d3 = asr32(d3, 8)
+    d3 = asr32(d3, 8)
     d1 = d1 & 0xFFFF0000 | (d1 - (d3 & 0xFFFF)) & 0xFFFF
     d4 = d4 & 0xFFFF0000 | 384
     d4 = d4 & 0xFFFF0000 | (d4 - (d1 & 0xFFFF)) & 0xFFFF
@@ -257156,8 +264247,7 @@ def f_09B48A(d0, d1, d2, d3, d4, d5, d6, d7, a0, a2, a3, a5, a6):
         a1 = rl(a6 + 92)
         _ad = a6 + 92
         _d = rl(_ad)
-        _r = _d + 1
-        _r &= 0xFFFFFFFF
+        _r = (_d + 1) & 0xFFFFFFFF
         wl(_ad, _r)
         d0 = d0 & 0xFFFFFF00 | rb(a1)
         ww(a0 + 116, (d0 & 0xFFFF))
@@ -261169,6 +268259,25 @@ def _ld_48FF():
     return d0, d1, d2, d3, d4, d5, d6, d7, a3, a6
 
 
+def _st_49FF(vd0, vd1, vd2, vd3, vd4, vd5, vd6, vd7, va0, va3, va6):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6
+    d0 = vd0
+    d1 = vd1
+    d2 = vd2
+    d3 = vd3
+    d4 = vd4
+    d5 = vd5
+    d6 = vd6
+    d7 = vd7
+    a0 = va0
+    a3 = va3
+    a6 = va6
+
+
+def _ld_49FF():
+    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a6
+
+
 def _st_5EFF(vd0, vd1, vd2, vd3, vd4, vd5, vd6, vd7, va1, va2, va3, va4, va6):
     global d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a6
     d0 = vd0
@@ -263197,6 +270306,28 @@ def _ld_FFFF():
     return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, X
 
 
+def _st_279FF(vd0, vd1, vd2, vd3, vd4, vd5, vd6, vd7, va0, va3, va4, va5, va6, vZ):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6, Z
+    d0 = vd0
+    d1 = vd1
+    d2 = vd2
+    d3 = vd3
+    d4 = vd4
+    d5 = vd5
+    d6 = vd6
+    d7 = vd7
+    a0 = va0
+    a3 = va3
+    a4 = va4
+    a5 = va5
+    a6 = va6
+    Z = vZ
+
+
+def _ld_279FF():
+    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a3, a4, a5, a6, Z
+
+
 def _st_80001(vd0, vC):
     global d0, C
     d0 = vd0
@@ -263816,6 +270947,32 @@ def _st_DC103(vd0, vd1, va0, va6, vX, vN, vV, vC):
 
 def _ld_DC103():
     return d0, d1, a0, a6, X, N, V, C
+
+
+def _st_DDFFF(vd0, vd1, vd2, vd3, vd4, vd5, vd6, vd7, va0, va1, va2, va3, va4, va6, vX, vN, vV, vC):
+    global d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C
+    d0 = vd0
+    d1 = vd1
+    d2 = vd2
+    d3 = vd3
+    d4 = vd4
+    d5 = vd5
+    d6 = vd6
+    d7 = vd7
+    a0 = va0
+    a1 = va1
+    a2 = va2
+    a3 = va3
+    a4 = va4
+    a6 = va6
+    X = vX
+    N = vN
+    V = vV
+    C = vC
+
+
+def _ld_DDFFF():
+    return d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a6, X, N, V, C
 
 
 def _st_DFEFF(vd0, vd1, vd2, vd3, vd4, vd5, vd6, vd7, va1, va2, va3, va4, va5, va6, vX, vN, vV, vC):
@@ -266852,35 +274009,35 @@ ENTRY.update({
     0x03CC76: (clean_entry(g_03CC76), 0x03CC76),
     0x03CCC0: (clean_entry(g_03CCC0), 0x03CCC0),
     0x03CCD2: (f_03CCD2, 0x03CCD2),
-    0x03CD3E: (clean_entry(g_03CD3E), 0x03CD3E),
+    0x03CD3E: (clean_entry(f_03CD3E), 0x03CD3E),
     0x03CD70: (clean_entry(f_03CD70), 0x03CD70),
     0x03CDA2: (clean_entry(f_03CDA2), 0x03CDA2),
     0x03CDFC: (clean_entry(g_03CDFC), 0x03CDFC),
     0x03CE16: (clean_entry(g_03CE16), 0x03CE16),
-    0x03CE22: (clean_entry(g_03CE22), 0x03CE22),
-    0x03CE54: (clean_entry(g_03CE54), 0x03CE54),
-    0x03CE86: (clean_entry(g_03CE86), 0x03CE86),
-    0x03CEB8: (clean_entry(g_03CEB8), 0x03CEB8),
-    0x03CEEA: (clean_entry(g_03CEEA), 0x03CEEA),
-    0x03CF24: (clean_entry(g_03CF24), 0x03CF24),
-    0x03D010: (clean_entry(g_03D010), 0x03D010),
+    0x03CE22: (clean_entry(f_03CE22), 0x03CE22),
+    0x03CE54: (clean_entry(f_03CE54), 0x03CE54),
+    0x03CE86: (clean_entry(f_03CE86), 0x03CE86),
+    0x03CEB8: (clean_entry(f_03CEB8), 0x03CEB8),
+    0x03CEEA: (clean_entry(f_03CEEA), 0x03CEEA),
+    0x03CF24: (clean_entry(f_03CF24), 0x03CF24),
+    0x03D010: (clean_entry(f_03D010), 0x03D010),
     0x03D040: (clean_entry(g_03D040), 0x03D040),
-    0x03D042: (clean_entry(g_03D042), 0x03D042),
-    0x03D074: (clean_entry(g_03D074), 0x03D074),
-    0x03D0A6: (clean_entry(g_03D0A6), 0x03D0A6),
+    0x03D042: (clean_entry(f_03D042), 0x03D042),
+    0x03D074: (clean_entry(f_03D074), 0x03D074),
+    0x03D0A6: (clean_entry(f_03D0A6), 0x03D0A6),
     0x03D0C2: (clean_entry(g_03D0C2), 0x03D0C2),
-    0x03D0C6: (clean_entry(g_03D0C6), 0x03D0C6),
-    0x03D104: (clean_entry(g_03D104), 0x03D104),
-    0x03D162: (clean_entry(g_03D162), 0x03D162),
+    0x03D0C6: (clean_entry(f_03D0C6), 0x03D0C6),
+    0x03D104: (clean_entry(f_03D104), 0x03D104),
+    0x03D162: (clean_entry(f_03D162), 0x03D162),
     0x03D168: (clean_entry(g_03D168), 0x03D168),
-    0x03D16C: (clean_entry(g_03D16C), 0x03D16C),
-    0x03D1C0: (clean_entry(g_03D1C0), 0x03D1C0),
+    0x03D16C: (clean_entry(f_03D16C), 0x03D16C),
+    0x03D1C0: (clean_entry(f_03D1C0), 0x03D1C0),
     0x03D200: (clean_entry(g_03D200), 0x03D200),
     0x03D208: (clean_entry(g_03D208), 0x03D208),
-    0x03D21E: (clean_entry(g_03D21E), 0x03D21E),
-    0x03D27C: (clean_entry(g_03D27C), 0x03D27C),
-    0x03D2DA: (clean_entry(g_03D2DA), 0x03D2DA),
-    0x03D338: (clean_entry(g_03D338), 0x03D338),
+    0x03D21E: (clean_entry(f_03D21E), 0x03D21E),
+    0x03D27C: (clean_entry(f_03D27C), 0x03D27C),
+    0x03D2DA: (clean_entry(f_03D2DA), 0x03D2DA),
+    0x03D338: (clean_entry(f_03D338), 0x03D338),
     0x03D3DE: (clean_entry(f_03D3DE), 0x03D3DE),
     0x03D4EA: (clean_entry(f_03D4EA), 0x03D4EA),
     0x03D4F8: (clean_entry(f_03D4F8), 0x03D4F8),
@@ -267458,6 +274615,7 @@ ENTRY.update({
     0x043868: (f_043868, 0x043868),
     0x04386C: (f_04386C, 0x04386C),
     0x043870: (f_043870, 0x043870),
+    0x043874: (f_043874, 0x043874),
     0x043BC6: (f_043BC6, 0x043BC6),
     0x043CE2: (clean_entry(g_043CE2), 0x043CE2),
     0x043D40: (clean_entry(g_043D40), 0x043D40),
@@ -269159,7 +276317,7 @@ ENTRY.update({
     0x058144: (clean_entry(g_058144), 0x058144),
     0x058196: (clean_entry(g_058196), 0x058196),
     0x0583CC: (clean_entry(g_0583CC), 0x0583CC),
-    0x0583EC: (clean_entry(g_0583EC), 0x0583EC),
+    0x0583EC: (clean_entry(f_0583EC), 0x0583EC),
     0x058412: (clean_entry(g_058412), 0x058412),
     0x058424: (clean_entry(g_058424), 0x058424),
     0x058454: (clean_entry(f_058454), 0x058454),
@@ -269225,13 +276383,13 @@ ENTRY.update({
     0x059086: (clean_entry(g_059086), 0x059086),
     0x0590CA: (clean_entry(g_0590CA), 0x0590CA),
     0x059146: (clean_entry(g_059146), 0x059146),
-    0x059168: (clean_entry(g_059168), 0x059168),
+    0x059168: (clean_entry(f_059168), 0x059168),
     0x0591C8: (clean_entry(g_0591C8), 0x0591C8),
     0x0591F4: (clean_entry(g_0591F4), 0x0591F4),
     0x059228: (clean_entry(g_059228), 0x059228),
     0x05923A: (clean_entry(g_05923A), 0x05923A),
     0x05925A: (clean_entry(g_05925A), 0x05925A),
-    0x05928C: (clean_entry(g_05928C), 0x05928C),
+    0x05928C: (clean_entry(f_05928C), 0x05928C),
     0x0592B2: (clean_entry(g_0592B2), 0x0592B2),
     0x0592C8: (clean_entry(g_0592C8), 0x0592C8),
     0x0592F6: (clean_entry(g_0592F6), 0x0592F6),
@@ -269442,6 +276600,8 @@ ENTRY.update({
     0x05B5F0: (clean_entry(g_05B5F0), 0x05B5F0),
     0x05B5F4: (clean_entry(g_05B5F4), 0x05B5F4),
     0x05B5F8: (clean_entry(g_05B5F8), 0x05B5F8),
+    0x05B5FC: (clean_entry(g_05B5FC), 0x05B5FC),
+    0x05B606: (clean_entry(g_05B606), 0x05B606),
     0x05B610: (clean_entry(g_05B610), 0x05B610),
     0x05B61A: (clean_entry(g_05B61A), 0x05B61A),
     0x05B624: (clean_entry(g_05B624), 0x05B624),
@@ -269503,6 +276663,8 @@ ENTRY.update({
     0x05B7F6: (clean_entry(g_05B7F6), 0x05B7F6),
     0x05B7FA: (clean_entry(g_05B7FA), 0x05B7FA),
     0x05B7FE: (clean_entry(g_05B7FE), 0x05B7FE),
+    0x05B802: (clean_entry(g_05B802), 0x05B802),
+    0x05B80C: (clean_entry(g_05B80C), 0x05B80C),
     0x05B816: (clean_entry(g_05B816), 0x05B816),
     0x05B820: (clean_entry(g_05B820), 0x05B820),
     0x05B82A: (clean_entry(g_05B82A), 0x05B82A),
@@ -269564,6 +276726,8 @@ ENTRY.update({
     0x05B9FC: (f_05B9FC, 0x05B9FC),
     0x05BA00: (f_05BA00, 0x05BA00),
     0x05BA04: (f_05BA04, 0x05BA04),
+    0x05BA08: (f_05BA08, 0x05BA08),
+    0x05BA12: (f_05BA12, 0x05BA12),
     0x05BA1C: (f_05BA1C, 0x05BA1C),
     0x05BA26: (f_05BA26, 0x05BA26),
     0x05BA30: (f_05BA30, 0x05BA30),
@@ -269760,6 +276924,8 @@ ENTRY.update({
     0x05BD06: (f_05BD06, 0x05BD06),
     0x05BD0A: (f_05BD0A, 0x05BD0A),
     0x05BD0E: (f_05BD0E, 0x05BD0E),
+    0x05BD12: (f_05BD12, 0x05BD12),
+    0x05BD1C: (f_05BD1C, 0x05BD1C),
     0x05BD26: (f_05BD26, 0x05BD26),
     0x05BD30: (f_05BD30, 0x05BD30),
     0x05BD3A: (f_05BD3A, 0x05BD3A),
@@ -269860,6 +277026,20 @@ ENTRY.update({
     0x05BEE4: (clean_entry(g_05BEE4), 0x05BEE4),
     0x05BEE6: (clean_entry(g_05BEE6), 0x05BEE6),
     0x05BEE8: (clean_entry(g_05BEE8), 0x05BEE8),
+    0x05BEEE: (clean_entry(g_05BEEE), 0x05BEEE),
+    0x05BEF6: (clean_entry(g_05BEF6), 0x05BEF6),
+    0x05BEFE: (clean_entry(g_05BEFE), 0x05BEFE),
+    0x05BF06: (clean_entry(g_05BF06), 0x05BF06),
+    0x05BF0E: (clean_entry(g_05BF0E), 0x05BF0E),
+    0x05BF16: (clean_entry(g_05BF16), 0x05BF16),
+    0x05BF1E: (clean_entry(g_05BF1E), 0x05BF1E),
+    0x05BF26: (clean_entry(g_05BF26), 0x05BF26),
+    0x05BF2E: (clean_entry(g_05BF2E), 0x05BF2E),
+    0x05BF36: (clean_entry(g_05BF36), 0x05BF36),
+    0x05BF3E: (clean_entry(g_05BF3E), 0x05BF3E),
+    0x05BF46: (clean_entry(g_05BF46), 0x05BF46),
+    0x05BF4E: (clean_entry(g_05BF4E), 0x05BF4E),
+    0x05BF56: (clean_entry(g_05BF56), 0x05BF56),
     0x05BF76: (f_05BF76, 0x05BF76),
     0x05BF8E: (f_05BF8E, 0x05BF8E),
     0x05BF92: (f_05BF92, 0x05BF92),
@@ -269896,6 +277076,8 @@ ENTRY.update({
     0x05C038: (clean_entry(g_05C038), 0x05C038),
     0x05C03C: (clean_entry(g_05C03C), 0x05C03C),
     0x05C040: (clean_entry(g_05C040), 0x05C040),
+    0x05C044: (clean_entry(g_05C044), 0x05C044),
+    0x05C04E: (clean_entry(g_05C04E), 0x05C04E),
     0x05C058: (clean_entry(g_05C058), 0x05C058),
     0x05C062: (clean_entry(g_05C062), 0x05C062),
     0x05C06C: (clean_entry(g_05C06C), 0x05C06C),
@@ -269957,6 +277139,8 @@ ENTRY.update({
     0x05C244: (clean_entry(g_05C244), 0x05C244),
     0x05C248: (clean_entry(g_05C248), 0x05C248),
     0x05C24C: (clean_entry(g_05C24C), 0x05C24C),
+    0x05C250: (clean_entry(g_05C250), 0x05C250),
+    0x05C25A: (clean_entry(g_05C25A), 0x05C25A),
     0x05C264: (clean_entry(g_05C264), 0x05C264),
     0x05C26E: (clean_entry(g_05C26E), 0x05C26E),
     0x05C278: (clean_entry(g_05C278), 0x05C278),
@@ -270018,6 +277202,8 @@ ENTRY.update({
     0x05C450: (f_05C450, 0x05C450),
     0x05C454: (f_05C454, 0x05C454),
     0x05C458: (f_05C458, 0x05C458),
+    0x05C45C: (f_05C45C, 0x05C45C),
+    0x05C466: (f_05C466, 0x05C466),
     0x05C470: (f_05C470, 0x05C470),
     0x05C47A: (f_05C47A, 0x05C47A),
     0x05C484: (f_05C484, 0x05C484),
@@ -270048,6 +277234,143 @@ ENTRY.update({
     0x05C57E: (f_05C57E, 0x05C57E),
     0x05C588: (f_05C588, 0x05C588),
     0x05C592: (f_05C592, 0x05C592),
+    0x05C5A8: (clean_entry(g_05C5A8), 0x05C5A8),
+    0x05C5AA: (clean_entry(g_05C5AA), 0x05C5AA),
+    0x05C5AC: (clean_entry(g_05C5AC), 0x05C5AC),
+    0x05C5AE: (clean_entry(g_05C5AE), 0x05C5AE),
+    0x05C5B0: (clean_entry(g_05C5B0), 0x05C5B0),
+    0x05C5B2: (clean_entry(g_05C5B2), 0x05C5B2),
+    0x05C5B4: (clean_entry(g_05C5B4), 0x05C5B4),
+    0x05C5B6: (clean_entry(g_05C5B6), 0x05C5B6),
+    0x05C5B8: (clean_entry(g_05C5B8), 0x05C5B8),
+    0x05C5BA: (clean_entry(g_05C5BA), 0x05C5BA),
+    0x05C5BC: (clean_entry(g_05C5BC), 0x05C5BC),
+    0x05C5BE: (clean_entry(g_05C5BE), 0x05C5BE),
+    0x05C5C0: (clean_entry(g_05C5C0), 0x05C5C0),
+    0x05C5C2: (clean_entry(g_05C5C2), 0x05C5C2),
+    0x05C5C4: (clean_entry(g_05C5C4), 0x05C5C4),
+    0x05C5C6: (clean_entry(g_05C5C6), 0x05C5C6),
+    0x05C5C8: (clean_entry(g_05C5C8), 0x05C5C8),
+    0x05C5CA: (clean_entry(g_05C5CA), 0x05C5CA),
+    0x05C5CC: (clean_entry(g_05C5CC), 0x05C5CC),
+    0x05C5CE: (clean_entry(g_05C5CE), 0x05C5CE),
+    0x05C5D0: (clean_entry(g_05C5D0), 0x05C5D0),
+    0x05C5D2: (clean_entry(g_05C5D2), 0x05C5D2),
+    0x05C5D4: (clean_entry(g_05C5D4), 0x05C5D4),
+    0x05C5D6: (clean_entry(g_05C5D6), 0x05C5D6),
+    0x05C5D8: (clean_entry(g_05C5D8), 0x05C5D8),
+    0x05C5DA: (clean_entry(g_05C5DA), 0x05C5DA),
+    0x05C5DC: (clean_entry(g_05C5DC), 0x05C5DC),
+    0x05C5DE: (clean_entry(g_05C5DE), 0x05C5DE),
+    0x05C5E0: (clean_entry(g_05C5E0), 0x05C5E0),
+    0x05C5E2: (clean_entry(g_05C5E2), 0x05C5E2),
+    0x05C5E4: (clean_entry(g_05C5E4), 0x05C5E4),
+    0x05C5E6: (clean_entry(g_05C5E6), 0x05C5E6),
+    0x05C5E8: (clean_entry(g_05C5E8), 0x05C5E8),
+    0x05C5EA: (clean_entry(g_05C5EA), 0x05C5EA),
+    0x05C5EC: (clean_entry(g_05C5EC), 0x05C5EC),
+    0x05C5EE: (clean_entry(g_05C5EE), 0x05C5EE),
+    0x05C5F0: (clean_entry(g_05C5F0), 0x05C5F0),
+    0x05C5F2: (clean_entry(g_05C5F2), 0x05C5F2),
+    0x05C5F4: (clean_entry(g_05C5F4), 0x05C5F4),
+    0x05C5F6: (clean_entry(g_05C5F6), 0x05C5F6),
+    0x05C5F8: (clean_entry(g_05C5F8), 0x05C5F8),
+    0x05C5FA: (clean_entry(g_05C5FA), 0x05C5FA),
+    0x05C5FC: (clean_entry(g_05C5FC), 0x05C5FC),
+    0x05C5FE: (clean_entry(g_05C5FE), 0x05C5FE),
+    0x05C600: (clean_entry(g_05C600), 0x05C600),
+    0x05C602: (clean_entry(g_05C602), 0x05C602),
+    0x05C604: (clean_entry(g_05C604), 0x05C604),
+    0x05C606: (clean_entry(g_05C606), 0x05C606),
+    0x05C608: (clean_entry(g_05C608), 0x05C608),
+    0x05C60A: (clean_entry(g_05C60A), 0x05C60A),
+    0x05C60C: (clean_entry(g_05C60C), 0x05C60C),
+    0x05C60E: (clean_entry(g_05C60E), 0x05C60E),
+    0x05C610: (clean_entry(g_05C610), 0x05C610),
+    0x05C612: (clean_entry(g_05C612), 0x05C612),
+    0x05C614: (clean_entry(g_05C614), 0x05C614),
+    0x05C616: (clean_entry(g_05C616), 0x05C616),
+    0x05C618: (clean_entry(g_05C618), 0x05C618),
+    0x05C61A: (clean_entry(g_05C61A), 0x05C61A),
+    0x05C61C: (clean_entry(g_05C61C), 0x05C61C),
+    0x05C61E: (clean_entry(g_05C61E), 0x05C61E),
+    0x05C620: (clean_entry(g_05C620), 0x05C620),
+    0x05C622: (clean_entry(g_05C622), 0x05C622),
+    0x05C624: (clean_entry(g_05C624), 0x05C624),
+    0x05C626: (clean_entry(g_05C626), 0x05C626),
+    0x05C628: (clean_entry(g_05C628), 0x05C628),
+    0x05C62A: (clean_entry(g_05C62A), 0x05C62A),
+    0x05C62C: (clean_entry(g_05C62C), 0x05C62C),
+    0x05C62E: (clean_entry(g_05C62E), 0x05C62E),
+    0x05C630: (clean_entry(g_05C630), 0x05C630),
+    0x05C632: (clean_entry(g_05C632), 0x05C632),
+    0x05C634: (clean_entry(g_05C634), 0x05C634),
+    0x05C636: (clean_entry(g_05C636), 0x05C636),
+    0x05C638: (clean_entry(g_05C638), 0x05C638),
+    0x05C63A: (clean_entry(g_05C63A), 0x05C63A),
+    0x05C63C: (clean_entry(g_05C63C), 0x05C63C),
+    0x05C63E: (clean_entry(g_05C63E), 0x05C63E),
+    0x05C640: (clean_entry(g_05C640), 0x05C640),
+    0x05C642: (clean_entry(g_05C642), 0x05C642),
+    0x05C644: (clean_entry(g_05C644), 0x05C644),
+    0x05C646: (clean_entry(g_05C646), 0x05C646),
+    0x05C648: (clean_entry(g_05C648), 0x05C648),
+    0x05C64A: (clean_entry(g_05C64A), 0x05C64A),
+    0x05C64C: (clean_entry(g_05C64C), 0x05C64C),
+    0x05C64E: (clean_entry(g_05C64E), 0x05C64E),
+    0x05C650: (clean_entry(g_05C650), 0x05C650),
+    0x05C652: (clean_entry(g_05C652), 0x05C652),
+    0x05C654: (clean_entry(g_05C654), 0x05C654),
+    0x05C656: (clean_entry(g_05C656), 0x05C656),
+    0x05C658: (clean_entry(g_05C658), 0x05C658),
+    0x05C65A: (clean_entry(g_05C65A), 0x05C65A),
+    0x05C65C: (clean_entry(g_05C65C), 0x05C65C),
+    0x05C65E: (clean_entry(g_05C65E), 0x05C65E),
+    0x05C660: (clean_entry(g_05C660), 0x05C660),
+    0x05C662: (clean_entry(g_05C662), 0x05C662),
+    0x05C664: (clean_entry(g_05C664), 0x05C664),
+    0x05C666: (clean_entry(g_05C666), 0x05C666),
+    0x05C668: (clean_entry(g_05C668), 0x05C668),
+    0x05C66A: (clean_entry(g_05C66A), 0x05C66A),
+    0x05C66C: (clean_entry(g_05C66C), 0x05C66C),
+    0x05C66E: (clean_entry(g_05C66E), 0x05C66E),
+    0x05C670: (clean_entry(g_05C670), 0x05C670),
+    0x05C672: (clean_entry(g_05C672), 0x05C672),
+    0x05C674: (clean_entry(g_05C674), 0x05C674),
+    0x05C676: (clean_entry(g_05C676), 0x05C676),
+    0x05C678: (clean_entry(g_05C678), 0x05C678),
+    0x05C67A: (clean_entry(g_05C67A), 0x05C67A),
+    0x05C67C: (clean_entry(g_05C67C), 0x05C67C),
+    0x05C67E: (clean_entry(g_05C67E), 0x05C67E),
+    0x05C680: (clean_entry(g_05C680), 0x05C680),
+    0x05C682: (clean_entry(g_05C682), 0x05C682),
+    0x05C684: (clean_entry(g_05C684), 0x05C684),
+    0x05C686: (clean_entry(g_05C686), 0x05C686),
+    0x05C688: (clean_entry(g_05C688), 0x05C688),
+    0x05C68A: (clean_entry(g_05C68A), 0x05C68A),
+    0x05C68C: (clean_entry(g_05C68C), 0x05C68C),
+    0x05C68E: (clean_entry(g_05C68E), 0x05C68E),
+    0x05C690: (clean_entry(g_05C690), 0x05C690),
+    0x05C692: (clean_entry(g_05C692), 0x05C692),
+    0x05C694: (clean_entry(g_05C694), 0x05C694),
+    0x05C696: (clean_entry(g_05C696), 0x05C696),
+    0x05C698: (clean_entry(g_05C698), 0x05C698),
+    0x05C69A: (clean_entry(g_05C69A), 0x05C69A),
+    0x05C69C: (clean_entry(g_05C69C), 0x05C69C),
+    0x05C69E: (clean_entry(g_05C69E), 0x05C69E),
+    0x05C6A0: (clean_entry(g_05C6A0), 0x05C6A0),
+    0x05C6A4: (clean_entry(g_05C6A4), 0x05C6A4),
+    0x05C6A6: (clean_entry(g_05C6A6), 0x05C6A6),
+    0x05C6A8: (clean_entry(g_05C6A8), 0x05C6A8),
+    0x05C6AC: (clean_entry(g_05C6AC), 0x05C6AC),
+    0x05C6B2: (clean_entry(g_05C6B2), 0x05C6B2),
+    0x05C6B4: (clean_entry(g_05C6B4), 0x05C6B4),
+    0x05C6B6: (clean_entry(g_05C6B6), 0x05C6B6),
+    0x05C6BA: (clean_entry(g_05C6BA), 0x05C6BA),
+    0x05C6BC: (clean_entry(g_05C6BC), 0x05C6BC),
+    0x05C6BE: (clean_entry(g_05C6BE), 0x05C6BE),
+    0x05C6C2: (clean_entry(g_05C6C2), 0x05C6C2),
+    0x05C6C4: (clean_entry(g_05C6C4), 0x05C6C4),
     0x05C6F0: (f_05C6F0, 0x05C6F0),
     0x05C6F4: (f_05C6F4, 0x05C6F4),
     0x05C6F8: (f_05C6F8, 0x05C6F8),
@@ -270079,6 +277402,8 @@ ENTRY.update({
     0x05C760: (f_05C760, 0x05C760),
     0x05C764: (f_05C764, 0x05C764),
     0x05C768: (f_05C768, 0x05C768),
+    0x05C76C: (f_05C76C, 0x05C76C),
+    0x05C776: (f_05C776, 0x05C776),
     0x05C780: (f_05C780, 0x05C780),
     0x05C78A: (f_05C78A, 0x05C78A),
     0x05C794: (f_05C794, 0x05C794),
@@ -270109,6 +277434,143 @@ ENTRY.update({
     0x05C88E: (f_05C88E, 0x05C88E),
     0x05C898: (f_05C898, 0x05C898),
     0x05C8A2: (f_05C8A2, 0x05C8A2),
+    0x05C8B8: (clean_entry(g_05C8B8), 0x05C8B8),
+    0x05C8BA: (clean_entry(g_05C8BA), 0x05C8BA),
+    0x05C8BC: (clean_entry(g_05C8BC), 0x05C8BC),
+    0x05C8BE: (clean_entry(g_05C8BE), 0x05C8BE),
+    0x05C8C0: (clean_entry(g_05C8C0), 0x05C8C0),
+    0x05C8C2: (clean_entry(g_05C8C2), 0x05C8C2),
+    0x05C8C4: (clean_entry(g_05C8C4), 0x05C8C4),
+    0x05C8C6: (clean_entry(g_05C8C6), 0x05C8C6),
+    0x05C8C8: (clean_entry(g_05C8C8), 0x05C8C8),
+    0x05C8CA: (clean_entry(g_05C8CA), 0x05C8CA),
+    0x05C8CC: (clean_entry(g_05C8CC), 0x05C8CC),
+    0x05C8CE: (clean_entry(g_05C8CE), 0x05C8CE),
+    0x05C8D0: (clean_entry(g_05C8D0), 0x05C8D0),
+    0x05C8D2: (clean_entry(g_05C8D2), 0x05C8D2),
+    0x05C8D4: (clean_entry(g_05C8D4), 0x05C8D4),
+    0x05C8D6: (clean_entry(g_05C8D6), 0x05C8D6),
+    0x05C8D8: (clean_entry(g_05C8D8), 0x05C8D8),
+    0x05C8DA: (clean_entry(g_05C8DA), 0x05C8DA),
+    0x05C8DC: (clean_entry(g_05C8DC), 0x05C8DC),
+    0x05C8DE: (clean_entry(g_05C8DE), 0x05C8DE),
+    0x05C8E0: (clean_entry(g_05C8E0), 0x05C8E0),
+    0x05C8E2: (clean_entry(g_05C8E2), 0x05C8E2),
+    0x05C8E4: (clean_entry(g_05C8E4), 0x05C8E4),
+    0x05C8E6: (clean_entry(g_05C8E6), 0x05C8E6),
+    0x05C8E8: (clean_entry(g_05C8E8), 0x05C8E8),
+    0x05C8EA: (clean_entry(g_05C8EA), 0x05C8EA),
+    0x05C8EC: (clean_entry(g_05C8EC), 0x05C8EC),
+    0x05C8EE: (clean_entry(g_05C8EE), 0x05C8EE),
+    0x05C8F0: (clean_entry(g_05C8F0), 0x05C8F0),
+    0x05C8F2: (clean_entry(g_05C8F2), 0x05C8F2),
+    0x05C8F4: (clean_entry(g_05C8F4), 0x05C8F4),
+    0x05C8F6: (clean_entry(g_05C8F6), 0x05C8F6),
+    0x05C8F8: (clean_entry(g_05C8F8), 0x05C8F8),
+    0x05C8FA: (clean_entry(g_05C8FA), 0x05C8FA),
+    0x05C8FC: (clean_entry(g_05C8FC), 0x05C8FC),
+    0x05C8FE: (clean_entry(g_05C8FE), 0x05C8FE),
+    0x05C900: (clean_entry(g_05C900), 0x05C900),
+    0x05C902: (clean_entry(g_05C902), 0x05C902),
+    0x05C904: (clean_entry(g_05C904), 0x05C904),
+    0x05C906: (clean_entry(g_05C906), 0x05C906),
+    0x05C908: (clean_entry(g_05C908), 0x05C908),
+    0x05C90A: (clean_entry(g_05C90A), 0x05C90A),
+    0x05C90C: (clean_entry(g_05C90C), 0x05C90C),
+    0x05C90E: (clean_entry(g_05C90E), 0x05C90E),
+    0x05C910: (clean_entry(g_05C910), 0x05C910),
+    0x05C912: (clean_entry(g_05C912), 0x05C912),
+    0x05C914: (clean_entry(g_05C914), 0x05C914),
+    0x05C916: (clean_entry(g_05C916), 0x05C916),
+    0x05C918: (clean_entry(g_05C918), 0x05C918),
+    0x05C91A: (clean_entry(g_05C91A), 0x05C91A),
+    0x05C91C: (clean_entry(g_05C91C), 0x05C91C),
+    0x05C91E: (clean_entry(g_05C91E), 0x05C91E),
+    0x05C920: (clean_entry(g_05C920), 0x05C920),
+    0x05C922: (clean_entry(g_05C922), 0x05C922),
+    0x05C924: (clean_entry(g_05C924), 0x05C924),
+    0x05C926: (clean_entry(g_05C926), 0x05C926),
+    0x05C928: (clean_entry(g_05C928), 0x05C928),
+    0x05C92A: (clean_entry(g_05C92A), 0x05C92A),
+    0x05C92C: (clean_entry(g_05C92C), 0x05C92C),
+    0x05C92E: (clean_entry(g_05C92E), 0x05C92E),
+    0x05C930: (clean_entry(g_05C930), 0x05C930),
+    0x05C932: (clean_entry(g_05C932), 0x05C932),
+    0x05C934: (clean_entry(g_05C934), 0x05C934),
+    0x05C936: (clean_entry(g_05C936), 0x05C936),
+    0x05C938: (clean_entry(g_05C938), 0x05C938),
+    0x05C93A: (clean_entry(g_05C93A), 0x05C93A),
+    0x05C93C: (clean_entry(g_05C93C), 0x05C93C),
+    0x05C93E: (clean_entry(g_05C93E), 0x05C93E),
+    0x05C940: (clean_entry(g_05C940), 0x05C940),
+    0x05C942: (clean_entry(g_05C942), 0x05C942),
+    0x05C944: (clean_entry(g_05C944), 0x05C944),
+    0x05C946: (clean_entry(g_05C946), 0x05C946),
+    0x05C948: (clean_entry(g_05C948), 0x05C948),
+    0x05C94A: (clean_entry(g_05C94A), 0x05C94A),
+    0x05C94C: (clean_entry(g_05C94C), 0x05C94C),
+    0x05C94E: (clean_entry(g_05C94E), 0x05C94E),
+    0x05C950: (clean_entry(g_05C950), 0x05C950),
+    0x05C952: (clean_entry(g_05C952), 0x05C952),
+    0x05C954: (clean_entry(g_05C954), 0x05C954),
+    0x05C956: (clean_entry(g_05C956), 0x05C956),
+    0x05C958: (clean_entry(g_05C958), 0x05C958),
+    0x05C95A: (clean_entry(g_05C95A), 0x05C95A),
+    0x05C95C: (clean_entry(g_05C95C), 0x05C95C),
+    0x05C95E: (clean_entry(g_05C95E), 0x05C95E),
+    0x05C960: (clean_entry(g_05C960), 0x05C960),
+    0x05C962: (clean_entry(g_05C962), 0x05C962),
+    0x05C964: (clean_entry(g_05C964), 0x05C964),
+    0x05C966: (clean_entry(g_05C966), 0x05C966),
+    0x05C968: (clean_entry(g_05C968), 0x05C968),
+    0x05C96A: (clean_entry(g_05C96A), 0x05C96A),
+    0x05C96C: (clean_entry(g_05C96C), 0x05C96C),
+    0x05C96E: (clean_entry(g_05C96E), 0x05C96E),
+    0x05C970: (clean_entry(g_05C970), 0x05C970),
+    0x05C972: (clean_entry(g_05C972), 0x05C972),
+    0x05C974: (clean_entry(g_05C974), 0x05C974),
+    0x05C976: (clean_entry(g_05C976), 0x05C976),
+    0x05C978: (clean_entry(g_05C978), 0x05C978),
+    0x05C97A: (clean_entry(g_05C97A), 0x05C97A),
+    0x05C97C: (clean_entry(g_05C97C), 0x05C97C),
+    0x05C97E: (clean_entry(g_05C97E), 0x05C97E),
+    0x05C980: (clean_entry(g_05C980), 0x05C980),
+    0x05C982: (clean_entry(g_05C982), 0x05C982),
+    0x05C984: (clean_entry(g_05C984), 0x05C984),
+    0x05C986: (clean_entry(g_05C986), 0x05C986),
+    0x05C988: (clean_entry(g_05C988), 0x05C988),
+    0x05C98A: (clean_entry(g_05C98A), 0x05C98A),
+    0x05C98C: (clean_entry(g_05C98C), 0x05C98C),
+    0x05C98E: (clean_entry(g_05C98E), 0x05C98E),
+    0x05C990: (clean_entry(g_05C990), 0x05C990),
+    0x05C992: (clean_entry(g_05C992), 0x05C992),
+    0x05C994: (clean_entry(g_05C994), 0x05C994),
+    0x05C996: (clean_entry(g_05C996), 0x05C996),
+    0x05C998: (clean_entry(g_05C998), 0x05C998),
+    0x05C99A: (clean_entry(g_05C99A), 0x05C99A),
+    0x05C99C: (clean_entry(g_05C99C), 0x05C99C),
+    0x05C99E: (clean_entry(g_05C99E), 0x05C99E),
+    0x05C9A0: (clean_entry(g_05C9A0), 0x05C9A0),
+    0x05C9A2: (clean_entry(g_05C9A2), 0x05C9A2),
+    0x05C9A4: (clean_entry(g_05C9A4), 0x05C9A4),
+    0x05C9A6: (clean_entry(g_05C9A6), 0x05C9A6),
+    0x05C9A8: (clean_entry(g_05C9A8), 0x05C9A8),
+    0x05C9AA: (clean_entry(g_05C9AA), 0x05C9AA),
+    0x05C9AC: (clean_entry(g_05C9AC), 0x05C9AC),
+    0x05C9AE: (clean_entry(g_05C9AE), 0x05C9AE),
+    0x05C9B0: (clean_entry(g_05C9B0), 0x05C9B0),
+    0x05C9B4: (clean_entry(g_05C9B4), 0x05C9B4),
+    0x05C9B6: (clean_entry(g_05C9B6), 0x05C9B6),
+    0x05C9B8: (clean_entry(g_05C9B8), 0x05C9B8),
+    0x05C9BC: (clean_entry(g_05C9BC), 0x05C9BC),
+    0x05C9C2: (clean_entry(g_05C9C2), 0x05C9C2),
+    0x05C9C4: (clean_entry(g_05C9C4), 0x05C9C4),
+    0x05C9C6: (clean_entry(g_05C9C6), 0x05C9C6),
+    0x05C9CA: (clean_entry(g_05C9CA), 0x05C9CA),
+    0x05C9CC: (clean_entry(g_05C9CC), 0x05C9CC),
+    0x05C9CE: (clean_entry(g_05C9CE), 0x05C9CE),
+    0x05C9D2: (clean_entry(g_05C9D2), 0x05C9D2),
+    0x05C9D4: (clean_entry(g_05C9D4), 0x05C9D4),
     0x05C9D6: (clean_entry(g_05C9D6), 0x05C9D6),
     0x05CA2A: (f_05CA2A, 0x05CA2A),
     0x05CA60: (f_05CA60, 0x05CA60),
@@ -272691,7 +280153,7 @@ ENTRY.update({
     0x077590: (clean_entry(f_077590), 0x077590),
     0x077640: (clean_entry(f_077640), 0x077640),
     0x077670: (clean_entry(g_077670), 0x077670),
-    0x0776E2: (clean_entry(g_0776E2), 0x0776E2),
+    0x0776E2: (clean_entry(f_0776E2), 0x0776E2),
     0x07773E: (clean_entry(g_07773E), 0x07773E),
     0x07776C: (clean_entry(g_07776C), 0x07776C),
     0x077778: (clean_entry(g_077778), 0x077778),
@@ -272704,7 +280166,7 @@ ENTRY.update({
     0x077A36: (clean_entry(g_077A36), 0x077A36),
     0x077A60: (clean_entry(g_077A60), 0x077A60),
     0x077A8E: (clean_entry(f_077A8E), 0x077A8E),
-    0x077A96: (clean_entry(g_077A96), 0x077A96),
+    0x077A96: (clean_entry(f_077A96), 0x077A96),
     0x077AB6: (clean_entry(g_077AB6), 0x077AB6),
     0x077AD6: (clean_entry(g_077AD6), 0x077AD6),
     0x077B68: (clean_entry(f_077B68), 0x077B68),
@@ -274568,9 +282030,9 @@ ENTRY.update({
     0x08E4B4: (clean_entry(f_08E4B4), 0x08E4B4),
     0x08E4E6: (clean_entry(g_08E4E6), 0x08E4E6),
     0x08E4FE: (clean_entry(g_08E4FE), 0x08E4FE),
-    0x08E52A: (clean_entry(g_08E52A), 0x08E52A),
+    0x08E52A: (clean_entry(f_08E52A), 0x08E52A),
     0x08E566: (clean_entry(g_08E566), 0x08E566),
-    0x08E592: (clean_entry(g_08E592), 0x08E592),
+    0x08E592: (clean_entry(f_08E592), 0x08E592),
     0x08E5CE: (clean_entry(g_08E5CE), 0x08E5CE),
     0x08E622: (clean_entry(g_08E622), 0x08E622),
     0x08E640: (clean_entry(g_08E640), 0x08E640),
@@ -274610,9 +282072,9 @@ ENTRY.update({
     0x08EB0C: (clean_entry(f_08EB0C), 0x08EB0C),
     0x08EB56: (clean_entry(g_08EB56), 0x08EB56),
     0x08EB6C: (clean_entry(g_08EB6C), 0x08EB6C),
-    0x08EB96: (clean_entry(g_08EB96), 0x08EB96),
-    0x08EBA4: (clean_entry(g_08EBA4), 0x08EBA4),
-    0x08EBF6: (clean_entry(g_08EBF6), 0x08EBF6),
+    0x08EB96: (clean_entry(f_08EB96), 0x08EB96),
+    0x08EBA4: (clean_entry(f_08EBA4), 0x08EBA4),
+    0x08EBF6: (clean_entry(f_08EBF6), 0x08EBF6),
     0x08EC50: (clean_entry(g_08EC50), 0x08EC50),
     0x08ECB0: (clean_entry(g_08ECB0), 0x08ECB0),
     0x08ECDA: (clean_entry(g_08ECDA), 0x08ECDA),
@@ -274951,39 +282413,259 @@ ENTRY.update({
     0x0922AA: (clean_entry(g_0922AA), 0x0922AA),
     0x0922AC: (clean_entry(g_0922AC), 0x0922AC),
     0x0922B0: (clean_entry(g_0922B0), 0x0922B0),
+    0x0922C0: (clean_entry(g_0922C0), 0x0922C0),
+    0x09232A: (clean_entry(g_09232A), 0x09232A),
+    0x092348: (clean_entry(g_092348), 0x092348),
+    0x092366: (clean_entry(g_092366), 0x092366),
+    0x0923BC: (clean_entry(g_0923BC), 0x0923BC),
+    0x0923DA: (clean_entry(g_0923DA), 0x0923DA),
+    0x0923F8: (clean_entry(g_0923F8), 0x0923F8),
+    0x092420: (clean_entry(g_092420), 0x092420),
+    0x09243E: (clean_entry(g_09243E), 0x09243E),
+    0x092480: (clean_entry(g_092480), 0x092480),
+    0x092786: (clean_entry(g_092786), 0x092786),
+    0x092796: (clean_entry(g_092796), 0x092796),
+    0x092798: (clean_entry(g_092798), 0x092798),
+    0x0927A0: (clean_entry(g_0927A0), 0x0927A0),
+    0x0927B6: (clean_entry(g_0927B6), 0x0927B6),
+    0x0927C6: (clean_entry(g_0927C6), 0x0927C6),
+    0x0927C8: (clean_entry(g_0927C8), 0x0927C8),
+    0x0927D0: (clean_entry(g_0927D0), 0x0927D0),
+    0x0927E6: (clean_entry(g_0927E6), 0x0927E6),
+    0x0927F6: (clean_entry(g_0927F6), 0x0927F6),
+    0x0927F8: (clean_entry(g_0927F8), 0x0927F8),
+    0x092800: (clean_entry(g_092800), 0x092800),
+    0x09281C: (clean_entry(g_09281C), 0x09281C),
+    0x09285E: (clean_entry(g_09285E), 0x09285E),
+    0x09286E: (clean_entry(g_09286E), 0x09286E),
+    0x092870: (clean_entry(g_092870), 0x092870),
+    0x092878: (clean_entry(g_092878), 0x092878),
+    0x092894: (clean_entry(g_092894), 0x092894),
+    0x0928D8: (clean_entry(g_0928D8), 0x0928D8),
+    0x092914: (clean_entry(g_092914), 0x092914),
+    0x092958: (clean_entry(g_092958), 0x092958),
+    0x092994: (clean_entry(g_092994), 0x092994),
+    0x0929A4: (clean_entry(g_0929A4), 0x0929A4),
+    0x0929A6: (clean_entry(g_0929A6), 0x0929A6),
+    0x0929AE: (clean_entry(g_0929AE), 0x0929AE),
+    0x0929CA: (clean_entry(g_0929CA), 0x0929CA),
+    0x092A06: (clean_entry(g_092A06), 0x092A06),
     0x092A16: (clean_entry(g_092A16), 0x092A16),
+    0x092A18: (clean_entry(g_092A18), 0x092A18),
+    0x092A20: (clean_entry(g_092A20), 0x092A20),
+    0x092A36: (clean_entry(g_092A36), 0x092A36),
+    0x092A46: (clean_entry(g_092A46), 0x092A46),
+    0x092A48: (clean_entry(g_092A48), 0x092A48),
+    0x092A50: (clean_entry(g_092A50), 0x092A50),
+    0x092A66: (clean_entry(g_092A66), 0x092A66),
+    0x092A76: (clean_entry(g_092A76), 0x092A76),
+    0x092A78: (clean_entry(g_092A78), 0x092A78),
+    0x092A80: (clean_entry(g_092A80), 0x092A80),
+    0x092A96: (clean_entry(g_092A96), 0x092A96),
+    0x092AA6: (clean_entry(g_092AA6), 0x092AA6),
+    0x092AA8: (clean_entry(g_092AA8), 0x092AA8),
+    0x092AB0: (clean_entry(g_092AB0), 0x092AB0),
+    0x092DF0: (clean_entry(g_092DF0), 0x092DF0),
+    0x092E00: (clean_entry(g_092E00), 0x092E00),
+    0x092E08: (clean_entry(g_092E08), 0x092E08),
+    0x092E10: (clean_entry(g_092E10), 0x092E10),
     0x092E18: (clean_entry(g_092E18), 0x092E18),
+    0x092E20: (clean_entry(g_092E20), 0x092E20),
+    0x092E28: (clean_entry(g_092E28), 0x092E28),
     0x092E30: (clean_entry(g_092E30), 0x092E30),
+    0x092E32: (clean_entry(g_092E32), 0x092E32),
+    0x092E3A: (clean_entry(g_092E3A), 0x092E3A),
+    0x092E56: (clean_entry(g_092E56), 0x092E56),
+    0x092E66: (clean_entry(g_092E66), 0x092E66),
+    0x092E6E: (clean_entry(g_092E6E), 0x092E6E),
+    0x092E76: (clean_entry(g_092E76), 0x092E76),
+    0x092E7E: (f_092E7E, 0x092E7E),
+    0x092E80: (clean_entry(g_092E80), 0x092E80),
+    0x092E88: (clean_entry(g_092E88), 0x092E88),
+    0x092E90: (f_092E90, 0x092E90),
+    0x092E98: (clean_entry(g_092E98), 0x092E98),
+    0x092EA0: (clean_entry(g_092EA0), 0x092EA0),
+    0x092F00: (clean_entry(g_092F00), 0x092F00),
+    0x092F08: (clean_entry(g_092F08), 0x092F08),
+    0x092F44: (clean_entry(g_092F44), 0x092F44),
+    0x092F88: (clean_entry(g_092F88), 0x092F88),
+    0x092F98: (clean_entry(g_092F98), 0x092F98),
+    0x092F9A: (clean_entry(g_092F9A), 0x092F9A),
+    0x092FA2: (clean_entry(g_092FA2), 0x092FA2),
+    0x092FB8: (clean_entry(g_092FB8), 0x092FB8),
+    0x092FFA: (clean_entry(g_092FFA), 0x092FFA),
+    0x093012: (clean_entry(g_093012), 0x093012),
     0x093022: (clean_entry(g_093022), 0x093022),
+    0x09302A: (clean_entry(g_09302A), 0x09302A),
     0x09302E: (clean_entry(g_09302E), 0x09302E),
     0x093032: (clean_entry(g_093032), 0x093032),
     0x09303A: (clean_entry(g_09303A), 0x09303A),
     0x093042: (clean_entry(g_093042), 0x093042),
     0x09304C: (clean_entry(g_09304C), 0x09304C),
+    0x09305A: (clean_entry(g_09305A), 0x09305A),
+    0x0930B6: (clean_entry(g_0930B6), 0x0930B6),
+    0x0930FA: (clean_entry(g_0930FA), 0x0930FA),
+    0x093118: (clean_entry(g_093118), 0x093118),
+    0x093130: (clean_entry(g_093130), 0x093130),
+    0x093140: (clean_entry(g_093140), 0x093140),
+    0x093148: (clean_entry(g_093148), 0x093148),
+    0x093150: (clean_entry(g_093150), 0x093150),
+    0x093158: (f_093158, 0x093158),
+    0x09315A: (clean_entry(g_09315A), 0x09315A),
+    0x093162: (clean_entry(g_093162), 0x093162),
+    0x09317E: (clean_entry(g_09317E), 0x09317E),
+    0x09318E: (clean_entry(g_09318E), 0x09318E),
+    0x093190: (clean_entry(g_093190), 0x093190),
+    0x093198: (clean_entry(g_093198), 0x093198),
     0x0934E2: (clean_entry(g_0934E2), 0x0934E2),
     0x0934EA: (clean_entry(g_0934EA), 0x0934EA),
     0x0934EC: (clean_entry(g_0934EC), 0x0934EC),
     0x0934F0: (clean_entry(g_0934F0), 0x0934F0),
     0x0934F2: (clean_entry(g_0934F2), 0x0934F2),
+    0x0934F4: (clean_entry(g_0934F4), 0x0934F4),
+    0x0934FC: (clean_entry(g_0934FC), 0x0934FC),
     0x093512: (clean_entry(g_093512), 0x093512),
     0x093522: (clean_entry(g_093522), 0x093522),
+    0x093524: (clean_entry(g_093524), 0x093524),
+    0x09352C: (clean_entry(g_09352C), 0x09352C),
+    0x093798: (clean_entry(g_093798), 0x093798),
+    0x0937A8: (clean_entry(g_0937A8), 0x0937A8),
+    0x0937B0: (clean_entry(g_0937B0), 0x0937B0),
+    0x0937B8: (clean_entry(g_0937B8), 0x0937B8),
+    0x0937C0: (clean_entry(g_0937C0), 0x0937C0),
+    0x0937C8: (clean_entry(g_0937C8), 0x0937C8),
+    0x0937D0: (clean_entry(g_0937D0), 0x0937D0),
+    0x0937EE: (clean_entry(g_0937EE), 0x0937EE),
+    0x093830: (clean_entry(g_093830), 0x093830),
+    0x09384E: (clean_entry(g_09384E), 0x09384E),
+    0x09385E: (clean_entry(g_09385E), 0x09385E),
+    0x093866: (clean_entry(g_093866), 0x093866),
+    0x09386E: (clean_entry(g_09386E), 0x09386E),
+    0x093876: (f_093876, 0x093876),
+    0x09387E: (clean_entry(g_09387E), 0x09387E),
+    0x093886: (clean_entry(g_093886), 0x093886),
+    0x09388E: (clean_entry(g_09388E), 0x09388E),
+    0x093896: (clean_entry(g_093896), 0x093896),
+    0x09389E: (clean_entry(g_09389E), 0x09389E),
+    0x0938A6: (clean_entry(g_0938A6), 0x0938A6),
+    0x0938AE: (clean_entry(g_0938AE), 0x0938AE),
+    0x0938B6: (clean_entry(g_0938B6), 0x0938B6),
+    0x0938BC: (clean_entry(g_0938BC), 0x0938BC),
+    0x0938BE: (clean_entry(g_0938BE), 0x0938BE),
+    0x0938C6: (clean_entry(g_0938C6), 0x0938C6),
     0x09393C: (clean_entry(g_09393C), 0x09393C),
     0x09394C: (clean_entry(g_09394C), 0x09394C),
+    0x093954: (clean_entry(g_093954), 0x093954),
+    0x09395C: (clean_entry(g_09395C), 0x09395C),
+    0x093998: (clean_entry(g_093998), 0x093998),
+    0x0939DA: (clean_entry(g_0939DA), 0x0939DA),
+    0x0939E2: (clean_entry(g_0939E2), 0x0939E2),
+    0x0939EA: (clean_entry(g_0939EA), 0x0939EA),
+    0x0939EC: (clean_entry(g_0939EC), 0x0939EC),
+    0x0939F4: (clean_entry(g_0939F4), 0x0939F4),
     0x093A10: (clean_entry(g_093A10), 0x093A10),
     0x093A20: (f_093A20, 0x093A20),
+    0x093A22: (clean_entry(g_093A22), 0x093A22),
+    0x093A2A: (clean_entry(g_093A2A), 0x093A2A),
+    0x093A40: (clean_entry(g_093A40), 0x093A40),
+    0x093A50: (clean_entry(f_093A50), 0x093A50),
+    0x093A52: (clean_entry(g_093A52), 0x093A52),
+    0x093A5A: (clean_entry(g_093A5A), 0x093A5A),
+    0x093A70: (clean_entry(g_093A70), 0x093A70),
+    0x093A80: (clean_entry(g_093A80), 0x093A80),
+    0x093A82: (clean_entry(g_093A82), 0x093A82),
+    0x093A8A: (clean_entry(g_093A8A), 0x093A8A),
+    0x093AA0: (clean_entry(g_093AA0), 0x093AA0),
+    0x093AB0: (clean_entry(g_093AB0), 0x093AB0),
+    0x093AB2: (clean_entry(g_093AB2), 0x093AB2),
+    0x093ABA: (clean_entry(g_093ABA), 0x093ABA),
+    0x093AD0: (clean_entry(g_093AD0), 0x093AD0),
+    0x093B14: (clean_entry(g_093B14), 0x093B14),
+    0x093B32: (clean_entry(g_093B32), 0x093B32),
+    0x093B4A: (clean_entry(g_093B4A), 0x093B4A),
+    0x093B70: (clean_entry(g_093B70), 0x093B70),
+    0x093BB2: (clean_entry(g_093BB2), 0x093BB2),
     0x094512: (clean_entry(g_094512), 0x094512),
+    0x094514: (clean_entry(g_094514), 0x094514),
+    0x09451C: (clean_entry(g_09451C), 0x09451C),
+    0x09474A: (clean_entry(g_09474A), 0x09474A),
     0x09476A: (clean_entry(g_09476A), 0x09476A),
+    0x09477C: (clean_entry(g_09477C), 0x09477C),
+    0x0949BC: (clean_entry(g_0949BC), 0x0949BC),
     0x0949DC: (clean_entry(g_0949DC), 0x0949DC),
+    0x0949EE: (clean_entry(g_0949EE), 0x0949EE),
+    0x094C30: (clean_entry(g_094C30), 0x094C30),
+    0x094C40: (clean_entry(g_094C40), 0x094C40),
+    0x094C48: (clean_entry(g_094C48), 0x094C48),
+    0x094C50: (clean_entry(g_094C50), 0x094C50),
+    0x094C8C: (clean_entry(g_094C8C), 0x094C8C),
+    0x094CCE: (clean_entry(g_094CCE), 0x094CCE),
+    0x094D04: (clean_entry(g_094D04), 0x094D04),
+    0x094D4A: (clean_entry(g_094D4A), 0x094D4A),
+    0x094D82: (clean_entry(g_094D82), 0x094D82),
+    0x094DC4: (clean_entry(g_094DC4), 0x094DC4),
+    0x094DFA: (clean_entry(g_094DFA), 0x094DFA),
+    0x094E3C: (clean_entry(g_094E3C), 0x094E3C),
+    0x094E5C: (clean_entry(g_094E5C), 0x094E5C),
+    0x094EA0: (clean_entry(g_094EA0), 0x094EA0),
+    0x094EB0: (clean_entry(g_094EB0), 0x094EB0),
+    0x094EB6: (clean_entry(g_094EB6), 0x094EB6),
+    0x094EBE: (clean_entry(g_094EBE), 0x094EBE),
+    0x094EEE: (clean_entry(g_094EEE), 0x094EEE),
+    0x094F00: (clean_entry(g_094F00), 0x094F00),
     0x094F10: (clean_entry(g_094F10), 0x094F10),
+    0x094F12: (clean_entry(g_094F12), 0x094F12),
+    0x094F1A: (clean_entry(g_094F1A), 0x094F1A),
+    0x094F56: (clean_entry(g_094F56), 0x094F56),
+    0x094FBE: (clean_entry(g_094FBE), 0x094FBE),
+    0x094FD0: (clean_entry(g_094FD0), 0x094FD0),
+    0x094FE0: (clean_entry(g_094FE0), 0x094FE0),
+    0x094FE2: (clean_entry(g_094FE2), 0x094FE2),
+    0x094FEA: (clean_entry(g_094FEA), 0x094FEA),
+    0x094FF8: (clean_entry(g_094FF8), 0x094FF8),
     0x095010: (clean_entry(g_095010), 0x095010),
+    0x095052: (clean_entry(g_095052), 0x095052),
     0x095072: (clean_entry(g_095072), 0x095072),
+    0x095084: (clean_entry(g_095084), 0x095084),
+    0x095306: (clean_entry(g_095306), 0x095306),
+    0x095348: (clean_entry(g_095348), 0x095348),
+    0x095368: (clean_entry(g_095368), 0x095368),
     0x095388: (clean_entry(g_095388), 0x095388),
+    0x09539A: (clean_entry(g_09539A), 0x09539A),
+    0x095634: (clean_entry(g_095634), 0x095634),
+    0x095644: (clean_entry(g_095644), 0x095644),
+    0x095646: (clean_entry(g_095646), 0x095646),
+    0x09564E: (clean_entry(g_09564E), 0x09564E),
     0x095690: (clean_entry(g_095690), 0x095690),
+    0x095692: (clean_entry(g_095692), 0x095692),
+    0x09569A: (clean_entry(g_09569A), 0x09569A),
+    0x0958C8: (clean_entry(g_0958C8), 0x0958C8),
     0x0958E8: (clean_entry(g_0958E8), 0x0958E8),
+    0x0958FA: (clean_entry(g_0958FA), 0x0958FA),
+    0x095B72: (clean_entry(g_095B72), 0x095B72),
+    0x095BB6: (clean_entry(g_095BB6), 0x095BB6),
     0x095BD6: (clean_entry(g_095BD6), 0x095BD6),
+    0x095BE8: (clean_entry(g_095BE8), 0x095BE8),
+    0x095E2A: (clean_entry(g_095E2A), 0x095E2A),
+    0x095E3A: (clean_entry(g_095E3A), 0x095E3A),
+    0x095E42: (clean_entry(g_095E42), 0x095E42),
+    0x095E4A: (clean_entry(g_095E4A), 0x095E4A),
+    0x095E84: (clean_entry(g_095E84), 0x095E84),
+    0x095EC8: (clean_entry(g_095EC8), 0x095EC8),
     0x095F0A: (clean_entry(g_095F0A), 0x095F0A),
+    0x095F40: (clean_entry(g_095F40), 0x095F40),
+    0x095F86: (clean_entry(g_095F86), 0x095F86),
+    0x095FBE: (clean_entry(g_095FBE), 0x095FBE),
+    0x095FF4: (clean_entry(g_095FF4), 0x095FF4),
     0x096014: (clean_entry(g_096014), 0x096014),
+    0x096026: (clean_entry(g_096026), 0x096026),
+    0x096266: (clean_entry(g_096266), 0x096266),
     0x096286: (clean_entry(g_096286), 0x096286),
+    0x096298: (clean_entry(g_096298), 0x096298),
+    0x096532: (clean_entry(g_096532), 0x096532),
+    0x096542: (clean_entry(g_096542), 0x096542),
+    0x096544: (clean_entry(g_096544), 0x096544),
+    0x09654C: (clean_entry(g_09654C), 0x09654C),
     0x0967C0: (clean_entry(g_0967C0), 0x0967C0),
     0x0967FE: (clean_entry(g_0967FE), 0x0967FE),
     0x096820: (clean_entry(g_096820), 0x096820),
@@ -276863,33 +284545,13 @@ REGSIG = {
     0x03CC32: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03CC76: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03CCC0: (('d0', 'd1', 'a0', 'X'), ('d0', 'd1', 'X', 'N', 'Z', 'V', 'C')),
-    0x03CD3E: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03CDFC: (('a0',), ('X', 'N', 'Z', 'V', 'C')),
     0x03CE16: (('a0',), ('X', 'N', 'Z', 'V', 'C')),
-    0x03CE22: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03CE54: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03CE86: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03CEB8: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03CEEA: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03CF24: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D010: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03D040: (('X', 'N', 'Z', 'V', 'C'), ('X', 'N', 'Z', 'V', 'C')),
-    0x03D042: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D074: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D0A6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03D0C2: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D0C6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D104: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D162: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03D168: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D16C: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'Z'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D1C0: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03D200: (('d0', 'a0', 'a6'), ('d0', 'X', 'N', 'Z', 'V', 'C')),
     0x03D208: (('d0', 'a0', 'a6'), ('d0', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D21E: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D27C: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D2DA: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x03D338: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03D616: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03D640: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x03D648: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278081,7 +285743,6 @@ REGSIG = {
     0x058144: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x058196: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0583CC: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x0583EC: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x058412: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x058424: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0585F6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278131,13 +285792,11 @@ REGSIG = {
     0x059086: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0590CA: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x059146: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x059168: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0591C8: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0591F4: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x059228: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05923A: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05925A: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x05928C: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0592B2: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0592C8: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x0592F6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278244,6 +285903,8 @@ REGSIG = {
     0x05B5F0: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B5F4: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B5F8: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05B5FC: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05B606: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B610: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B61A: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B624: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278305,6 +285966,8 @@ REGSIG = {
     0x05B7F6: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B7FA: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B7FE: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05B802: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05B80C: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B816: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B820: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05B82A: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278540,6 +286203,20 @@ REGSIG = {
     0x05BEE4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
     0x05BEE6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
     0x05BEE8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BEEE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BEF6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BEFE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF06: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF0E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF16: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF1E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF26: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF2E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF36: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF3E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF46: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF4E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05BF56: (('d0', 'd6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
     0x05BFC8: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05BFCC: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05BFD0: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278571,6 +286248,8 @@ REGSIG = {
     0x05C038: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C03C: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C040: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C044: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C04E: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C058: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C062: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C06C: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278632,6 +286311,8 @@ REGSIG = {
     0x05C244: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C248: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C24C: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C250: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C25A: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C264: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C26E: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C278: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -278662,6 +286343,280 @@ REGSIG = {
     0x05C372: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C37C: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05C386: (('d0', 'd4', 'd5', 'd6', 'd7', 'a3', 'a4', 'a6'), ('d5', 'd6', 'd7', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5A8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5AA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5AC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5AE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5B0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5B2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5B4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5B6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5B8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5BA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5BC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5BE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5C0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5C2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5C4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5C6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5C8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5CA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5CC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5CE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5D0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5D2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5D4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5D6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5D8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5DA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5DC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5DE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5E0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5E2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5E4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5E6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5E8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5EA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5EC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5EE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5F0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5F2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5F4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5F6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5F8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5FA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5FC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C5FE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C600: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C602: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C604: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C606: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C608: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C60A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C60C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C60E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C610: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C612: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C614: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C616: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C618: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C61A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C61C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C61E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C620: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C622: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C624: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C626: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C628: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C62A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C62C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C62E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C630: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C632: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C634: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C636: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C638: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C63A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C63C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C63E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C640: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C642: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C644: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C646: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C648: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C64A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C64C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C64E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C650: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C652: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C654: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C656: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C658: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C65A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C65C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C65E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C660: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C662: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C664: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C666: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C668: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C66A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C66C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C66E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C670: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C672: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C674: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C676: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C678: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C67A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C67C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C67E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C680: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C682: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C684: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C686: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C688: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C68A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C68C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C68E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C690: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C692: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C694: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C696: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C698: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C69A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C69C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C69E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6A0: (('d0', 'd6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6A4: (('d0', 'd6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6A6: (('d6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6A8: (('d6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6AC: (('d6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6B2: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6B4: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6B6: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6BA: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6BC: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6BE: (('d6', 'a3', 'a4', 'X'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C6C2: (('d6', 'a4', 'X'), ('X', 'N', 'Z', 'V', 'C')),
+    0x05C6C4: (('X', 'N', 'Z', 'V', 'C'), ('X', 'N', 'Z', 'V', 'C')),
+    0x05C8B8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8BA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8BC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8BE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8C0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8C2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8C4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8C6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8C8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8CA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8CC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8CE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8D0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8D2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8D4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8D6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8D8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8DA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8DC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8DE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8E0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8E2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8E4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8E6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8E8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8EA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8EC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8EE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8F0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8F2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8F4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8F6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8F8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8FA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8FC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C8FE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C900: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C902: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C904: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C906: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C908: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C90A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C90C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C90E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C910: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C912: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C914: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C916: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C918: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C91A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C91C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C91E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C920: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C922: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C924: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C926: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C928: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C92A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C92C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C92E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C930: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C932: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C934: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C936: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C938: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C93A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C93C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C93E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C940: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C942: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C944: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C946: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C948: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C94A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C94C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C94E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C950: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C952: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C954: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C956: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C958: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C95A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C95C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C95E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C960: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C962: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C964: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C966: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C968: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C96A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C96C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C96E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C970: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C972: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C974: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C976: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C978: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C97A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C97C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C97E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C980: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C982: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C984: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C986: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C988: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C98A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C98C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C98E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C990: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C992: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C994: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C996: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C998: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C99A: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C99C: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C99E: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9A0: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9A2: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9A4: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9A6: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9A8: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9AA: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9AC: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9AE: (('d0', 'd4', 'd6', 'd7', 'a3', 'a4'), ('d5', 'd6', 'd7', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9B0: (('d0', 'd6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9B4: (('d0', 'd6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9B6: (('d6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9B8: (('d6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9BC: (('d6', 'a3', 'a4'), ('d5', 'd6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9C2: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9C4: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9C6: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9CA: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9CC: (('d5', 'd6', 'a3', 'a4'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9CE: (('d6', 'a3', 'a4', 'X'), ('d6', 'X', 'N', 'Z', 'V', 'C')),
+    0x05C9D2: (('d6', 'a4', 'X'), ('X', 'N', 'Z', 'V', 'C')),
+    0x05C9D4: (('X', 'N', 'Z', 'V', 'C'), ('X', 'N', 'Z', 'V', 'C')),
     0x05C9D6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x05CACE: (('X',), ('X', 'N', 'Z', 'V', 'C')),
     0x05CBEA: (('X', 'N', 'Z', 'V', 'C'), ('X', 'N', 'Z', 'V', 'C')),
@@ -280316,7 +288271,6 @@ REGSIG = {
     0x077228: (('d0', 'a6'), ('d0', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x07749E: (('d0', 'd1', 'a6'), ('d0', 'd1', 'a0')),
     0x077670: (('d1',), ('d1',)),
-    0x0776E2: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x07773E: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x07776C: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x077778: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -280327,7 +288281,6 @@ REGSIG = {
     0x077A16: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a1', 'a3', 'a4', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x077A36: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x077A60: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x077A96: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x077AB6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x077AD6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x077BAE: (('a6', 'X'), ('X',)),
@@ -281428,11 +289381,9 @@ REGSIG = {
     0x08E252: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08E288: (('d0', 'd1', 'd2', 'd3', 'a0', 'a1', 'a2', 'a6'), ('d0', 'd1', 'd2', 'd3', 'a0', 'a1', 'a2', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08E2AC: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'a1', 'a2', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'a0', 'a1', 'a2', 'X', 'N', 'Z', 'V', 'C')),
-    0x08E4E6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a1', 'a2', 'a3', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08E4FE: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08E52A: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08E566: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08E592: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6', 'X', 'N', 'V', 'C'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x08E4E6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a1', 'a2', 'a3', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x08E4FE: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x08E566: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a2', 'a3', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08E5CE: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a1', 'a2', 'a3', 'a4', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08E622: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08E640: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a2', 'a3', 'a4', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -281445,11 +289396,8 @@ REGSIG = {
     0x08E708: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08EA50: (('a1', 'a6', 'X'), ('a1', 'X', 'N', 'Z', 'V', 'C')),
     0x08EAEE: (('a6', 'X'), ('a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x08EB56: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a1', 'a2', 'a3', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08EB6C: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a3', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08EB96: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a3', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08EBA4: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a3', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
-    0x08EBF6: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x08EB56: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
+    0x08EB6C: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08EC50: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a3', 'a4', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08ECB0: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x08ECDA: (('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a1', 'a2', 'a3', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -281707,38 +289655,253 @@ REGSIG = {
     0x0922AA: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0922AC: (('X', 'N', 'Z', 'V', 'C'), ('a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0922B0: (('X', 'N', 'Z', 'V', 'C'), ('X', 'N', 'Z', 'V', 'C')),
-    0x092A16: (('d0', 'd1', 'd2', 'd6', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x092E18: (('d0', 'd1', 'a0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x092E30: (('d0', 'd6', 'a0', 'X'), ('d0', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0922C0: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09232A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092348: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092366: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0923BC: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0923DA: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0923F8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092420: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09243E: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092480: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092786: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092796: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092798: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927A0: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927B6: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927C6: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927C8: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927D0: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927E6: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927F6: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0927F8: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092800: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09281C: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09285E: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09286E: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092870: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092878: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092894: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0928D8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092914: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092958: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092994: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0929A4: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0929A6: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0929AE: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0929CA: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A06: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A16: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A18: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A20: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A36: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A46: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A48: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A50: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A66: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A76: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A78: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A80: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092A96: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092AA6: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092AA8: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092AB0: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092DF0: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E00: (('d0', 'd1', 'd6', 'a0', 'a1', 'X'), ('d0', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E08: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E10: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E18: (('d0', 'd1', 'a0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E20: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E28: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E30: (('d0', 'd6', 'a0', 'a1', 'X'), ('d0', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E32: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E3A: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E56: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E66: (('d0', 'd1', 'd2', 'a0', 'a1', 'X'), ('d0', 'd1', 'd2', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E6E: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E76: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E80: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E88: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092E98: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092EA0: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092F00: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092F08: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092F44: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092F88: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092F98: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092F9A: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092FA2: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092FB8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x092FFA: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093012: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x093022: (('d0', 'd5', 'd6', 'a0', 'a1'), ('d0', 'd5', 'd6', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09302A: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x09302E: (('d0', 'a0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x093032: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x09303A: (('d5', 'a0', 'a1'), ('a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x093042: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x09304C: (('X', 'N', 'Z', 'V', 'C'), ('a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09305A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0930B6: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0930FA: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093118: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093130: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093140: (('d0', 'd5', 'd6', 'a0', 'a1', 'X'), ('d0', 'd5', 'd6', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093148: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093150: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09315A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093162: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09317E: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09318E: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093190: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093198: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0934E2: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0934EA: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0934EC: (('X', 'N', 'Z', 'V', 'C'), ('a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0934F0: (('X', 'N', 'Z', 'V', 'C'), ('X', 'N', 'Z', 'V', 'C')),
-    0x0934F2: (('d0', 'd1', 'd2', 'd6', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0934F2: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0934F4: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0934FC: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x093512: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x093522: (('d0', 'd1', 'd2', 'd6', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093522: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093524: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09352C: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093798: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0937A8: (('d0', 'a0', 'a1', 'X'), ('d0', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0937B0: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0937B8: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0937C0: (('d0', 'a0', 'a1', 'X'), ('d0', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0937C8: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0937D0: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0937EE: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093830: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09384E: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09385E: (('d0', 'd2', 'a0', 'a1', 'X'), ('d0', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093866: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09386E: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09387E: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093886: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09388E: (('d0', 'd6', 'a0', 'a1'), ('d0', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093896: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09389E: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0938A6: (('d1', 'd4', 'a0', 'X'), ('d1', 'd4', 'a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x0938AE: (('a0', 'X'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x0938B6: (('X', 'N', 'Z', 'V', 'C'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x0938BC: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0938BE: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0938C6: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x09393C: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x09394C: (('d0', 'd5', 'd6', 'a0', 'a4', 'X'), ('d0', 'd5', 'd6', 'a1', 'a4', 'X', 'N', 'Z', 'V', 'C')),
+    0x09394C: (('d0', 'd5', 'd6', 'a0', 'a1', 'a4', 'X'), ('d0', 'd5', 'd6', 'a1', 'a4', 'X', 'N', 'Z', 'V', 'C')),
+    0x093954: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09395C: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093998: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0939DA: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0939E2: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0939EA: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0939EC: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0939F4: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x093A10: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x094512: (('d0', 'd3', 'a4', 'X'), ('d0', 'd3', 'a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A22: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A2A: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A40: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A52: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A5A: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A70: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A80: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A82: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093A8A: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093AA0: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093AB0: (('d0', 'd1', 'd2', 'd6', 'a1', 'X'), ('d0', 'd1', 'd2', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093AB2: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093ABA: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093AD0: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093B14: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093B32: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093B4A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093B70: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x093BB2: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094512: (('d0', 'd3', 'a0', 'a4', 'X'), ('d0', 'd3', 'a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x094514: (('a0', 'X'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x09451C: (('X', 'N', 'Z', 'V', 'C'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x09474A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x09476A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x09477C: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0949BC: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0949DC: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x094F10: (('d0', 'd6', 'a0', 'X'), ('d0', 'd6', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0949EE: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094C30: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094C40: (('d0', 'd2', 'd5', 'd6', 'a0', 'a1', 'X'), ('d0', 'd5', 'd6', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094C48: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094C50: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094C8C: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094CCE: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094D04: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094D4A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094D82: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094DC4: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094DFA: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094E3C: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094E5C: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094EA0: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094EB0: (('d0', 'd5', 'd6', 'a0', 'a1', 'a3', 'X'), ('d0', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094EB6: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094EBE: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094EEE: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094F00: (('X',), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x094F10: (('d0', 'd6', 'a0', 'a1', 'X'), ('d0', 'd6', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094F12: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094F1A: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094F56: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094FBE: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094FD0: (('X',), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x094FE0: (('d0', 'd6', 'a0', 'a1', 'X'), ('d0', 'd6', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094FE2: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094FEA: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x094FF8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x095010: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095052: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x095072: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095084: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095306: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095348: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095368: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x095388: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
-    0x095690: (('d0', 'd3', 'a4', 'X'), ('d0', 'd3', 'a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x09539A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095634: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095644: (('d1', 'd3', 'a0', 'a4', 'X'), ('d1', 'd3', 'a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x095646: (('a0', 'X'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x09564E: (('X', 'N', 'Z', 'V', 'C'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x095690: (('d0', 'd3', 'a0', 'a4', 'X'), ('d0', 'd3', 'a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x095692: (('a0', 'X'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x09569A: (('X', 'N', 'Z', 'V', 'C'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x0958C8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x0958E8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x0958FA: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095B72: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095BB6: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x095BD6: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095BE8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095E2A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095E3A: (('d0', 'd2', 'd5', 'd6', 'a0', 'a1', 'X'), ('d0', 'd5', 'd6', 'a0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095E42: (('d0', 'a1', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095E4A: (('d0', 'X', 'N', 'Z', 'V', 'C'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095E84: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095EC8: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x095F0A: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095F40: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095F86: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095FBE: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x095FF4: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x096014: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x096026: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x096266: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
     0x096286: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x096298: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x096532: (('d0', 'X'), ('d0', 'a1', 'X', 'N', 'Z', 'V', 'C')),
+    0x096542: (('d1', 'd3', 'a0', 'a4', 'X'), ('d1', 'd3', 'a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x096544: (('a0', 'X'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
+    0x09654C: (('X', 'N', 'Z', 'V', 'C'), ('a0', 'X', 'N', 'Z', 'V', 'C')),
     0x0967C0: (('d0', 'd1', 'X'), ('d0', 'd1', 'd2', 'd3', 'a0', 'X', 'N', 'Z', 'V', 'C')),
     0x0967FE: (('d0', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
     0x096820: (('d0', 'd1', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X'), ('d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'X', 'N', 'Z', 'V', 'C')),
@@ -283730,35 +291893,35 @@ CLEANF.update({
     0x03CC32: g_03CC32,
     0x03CC76: g_03CC76,
     0x03CCC0: g_03CCC0,
-    0x03CD3E: g_03CD3E,
+    0x03CD3E: f_03CD3E,
     0x03CD70: f_03CD70,
     0x03CDA2: f_03CDA2,
     0x03CDFC: g_03CDFC,
     0x03CE16: g_03CE16,
-    0x03CE22: g_03CE22,
-    0x03CE54: g_03CE54,
-    0x03CE86: g_03CE86,
-    0x03CEB8: g_03CEB8,
-    0x03CEEA: g_03CEEA,
-    0x03CF24: g_03CF24,
-    0x03D010: g_03D010,
+    0x03CE22: f_03CE22,
+    0x03CE54: f_03CE54,
+    0x03CE86: f_03CE86,
+    0x03CEB8: f_03CEB8,
+    0x03CEEA: f_03CEEA,
+    0x03CF24: f_03CF24,
+    0x03D010: f_03D010,
     0x03D040: g_03D040,
-    0x03D042: g_03D042,
-    0x03D074: g_03D074,
-    0x03D0A6: g_03D0A6,
+    0x03D042: f_03D042,
+    0x03D074: f_03D074,
+    0x03D0A6: f_03D0A6,
     0x03D0C2: g_03D0C2,
-    0x03D0C6: g_03D0C6,
-    0x03D104: g_03D104,
-    0x03D162: g_03D162,
+    0x03D0C6: f_03D0C6,
+    0x03D104: f_03D104,
+    0x03D162: f_03D162,
     0x03D168: g_03D168,
-    0x03D16C: g_03D16C,
-    0x03D1C0: g_03D1C0,
+    0x03D16C: f_03D16C,
+    0x03D1C0: f_03D1C0,
     0x03D200: g_03D200,
     0x03D208: g_03D208,
-    0x03D21E: g_03D21E,
-    0x03D27C: g_03D27C,
-    0x03D2DA: g_03D2DA,
-    0x03D338: g_03D338,
+    0x03D21E: f_03D21E,
+    0x03D27C: f_03D27C,
+    0x03D2DA: f_03D2DA,
+    0x03D338: f_03D338,
     0x03D3DE: f_03D3DE,
     0x03D4EA: f_03D4EA,
     0x03D4F8: f_03D4F8,
@@ -285848,7 +294011,7 @@ CLEANF.update({
     0x058144: g_058144,
     0x058196: g_058196,
     0x0583CC: g_0583CC,
-    0x0583EC: g_0583EC,
+    0x0583EC: f_0583EC,
     0x058412: g_058412,
     0x058424: g_058424,
     0x058454: f_058454,
@@ -285914,13 +294077,13 @@ CLEANF.update({
     0x059086: g_059086,
     0x0590CA: g_0590CA,
     0x059146: g_059146,
-    0x059168: g_059168,
+    0x059168: f_059168,
     0x0591C8: g_0591C8,
     0x0591F4: g_0591F4,
     0x059228: g_059228,
     0x05923A: g_05923A,
     0x05925A: g_05925A,
-    0x05928C: g_05928C,
+    0x05928C: f_05928C,
     0x0592B2: g_0592B2,
     0x0592C8: g_0592C8,
     0x0592F6: g_0592F6,
@@ -286062,6 +294225,8 @@ CLEANF.update({
     0x05B5F0: g_05B5F0,
     0x05B5F4: g_05B5F4,
     0x05B5F8: g_05B5F8,
+    0x05B5FC: g_05B5FC,
+    0x05B606: g_05B606,
     0x05B610: g_05B610,
     0x05B61A: g_05B61A,
     0x05B624: g_05B624,
@@ -286123,6 +294288,8 @@ CLEANF.update({
     0x05B7F6: g_05B7F6,
     0x05B7FA: g_05B7FA,
     0x05B7FE: g_05B7FE,
+    0x05B802: g_05B802,
+    0x05B80C: g_05B80C,
     0x05B816: g_05B816,
     0x05B820: g_05B820,
     0x05B82A: g_05B82A,
@@ -286358,6 +294525,20 @@ CLEANF.update({
     0x05BEE4: g_05BEE4,
     0x05BEE6: g_05BEE6,
     0x05BEE8: g_05BEE8,
+    0x05BEEE: g_05BEEE,
+    0x05BEF6: g_05BEF6,
+    0x05BEFE: g_05BEFE,
+    0x05BF06: g_05BF06,
+    0x05BF0E: g_05BF0E,
+    0x05BF16: g_05BF16,
+    0x05BF1E: g_05BF1E,
+    0x05BF26: g_05BF26,
+    0x05BF2E: g_05BF2E,
+    0x05BF36: g_05BF36,
+    0x05BF3E: g_05BF3E,
+    0x05BF46: g_05BF46,
+    0x05BF4E: g_05BF4E,
+    0x05BF56: g_05BF56,
     0x05BFC8: g_05BFC8,
     0x05BFCC: g_05BFCC,
     0x05BFD0: g_05BFD0,
@@ -286389,6 +294570,8 @@ CLEANF.update({
     0x05C038: g_05C038,
     0x05C03C: g_05C03C,
     0x05C040: g_05C040,
+    0x05C044: g_05C044,
+    0x05C04E: g_05C04E,
     0x05C058: g_05C058,
     0x05C062: g_05C062,
     0x05C06C: g_05C06C,
@@ -286450,6 +294633,8 @@ CLEANF.update({
     0x05C244: g_05C244,
     0x05C248: g_05C248,
     0x05C24C: g_05C24C,
+    0x05C250: g_05C250,
+    0x05C25A: g_05C25A,
     0x05C264: g_05C264,
     0x05C26E: g_05C26E,
     0x05C278: g_05C278,
@@ -286480,6 +294665,280 @@ CLEANF.update({
     0x05C372: g_05C372,
     0x05C37C: g_05C37C,
     0x05C386: g_05C386,
+    0x05C5A8: g_05C5A8,
+    0x05C5AA: g_05C5AA,
+    0x05C5AC: g_05C5AC,
+    0x05C5AE: g_05C5AE,
+    0x05C5B0: g_05C5B0,
+    0x05C5B2: g_05C5B2,
+    0x05C5B4: g_05C5B4,
+    0x05C5B6: g_05C5B6,
+    0x05C5B8: g_05C5B8,
+    0x05C5BA: g_05C5BA,
+    0x05C5BC: g_05C5BC,
+    0x05C5BE: g_05C5BE,
+    0x05C5C0: g_05C5C0,
+    0x05C5C2: g_05C5C2,
+    0x05C5C4: g_05C5C4,
+    0x05C5C6: g_05C5C6,
+    0x05C5C8: g_05C5C8,
+    0x05C5CA: g_05C5CA,
+    0x05C5CC: g_05C5CC,
+    0x05C5CE: g_05C5CE,
+    0x05C5D0: g_05C5D0,
+    0x05C5D2: g_05C5D2,
+    0x05C5D4: g_05C5D4,
+    0x05C5D6: g_05C5D6,
+    0x05C5D8: g_05C5D8,
+    0x05C5DA: g_05C5DA,
+    0x05C5DC: g_05C5DC,
+    0x05C5DE: g_05C5DE,
+    0x05C5E0: g_05C5E0,
+    0x05C5E2: g_05C5E2,
+    0x05C5E4: g_05C5E4,
+    0x05C5E6: g_05C5E6,
+    0x05C5E8: g_05C5E8,
+    0x05C5EA: g_05C5EA,
+    0x05C5EC: g_05C5EC,
+    0x05C5EE: g_05C5EE,
+    0x05C5F0: g_05C5F0,
+    0x05C5F2: g_05C5F2,
+    0x05C5F4: g_05C5F4,
+    0x05C5F6: g_05C5F6,
+    0x05C5F8: g_05C5F8,
+    0x05C5FA: g_05C5FA,
+    0x05C5FC: g_05C5FC,
+    0x05C5FE: g_05C5FE,
+    0x05C600: g_05C600,
+    0x05C602: g_05C602,
+    0x05C604: g_05C604,
+    0x05C606: g_05C606,
+    0x05C608: g_05C608,
+    0x05C60A: g_05C60A,
+    0x05C60C: g_05C60C,
+    0x05C60E: g_05C60E,
+    0x05C610: g_05C610,
+    0x05C612: g_05C612,
+    0x05C614: g_05C614,
+    0x05C616: g_05C616,
+    0x05C618: g_05C618,
+    0x05C61A: g_05C61A,
+    0x05C61C: g_05C61C,
+    0x05C61E: g_05C61E,
+    0x05C620: g_05C620,
+    0x05C622: g_05C622,
+    0x05C624: g_05C624,
+    0x05C626: g_05C626,
+    0x05C628: g_05C628,
+    0x05C62A: g_05C62A,
+    0x05C62C: g_05C62C,
+    0x05C62E: g_05C62E,
+    0x05C630: g_05C630,
+    0x05C632: g_05C632,
+    0x05C634: g_05C634,
+    0x05C636: g_05C636,
+    0x05C638: g_05C638,
+    0x05C63A: g_05C63A,
+    0x05C63C: g_05C63C,
+    0x05C63E: g_05C63E,
+    0x05C640: g_05C640,
+    0x05C642: g_05C642,
+    0x05C644: g_05C644,
+    0x05C646: g_05C646,
+    0x05C648: g_05C648,
+    0x05C64A: g_05C64A,
+    0x05C64C: g_05C64C,
+    0x05C64E: g_05C64E,
+    0x05C650: g_05C650,
+    0x05C652: g_05C652,
+    0x05C654: g_05C654,
+    0x05C656: g_05C656,
+    0x05C658: g_05C658,
+    0x05C65A: g_05C65A,
+    0x05C65C: g_05C65C,
+    0x05C65E: g_05C65E,
+    0x05C660: g_05C660,
+    0x05C662: g_05C662,
+    0x05C664: g_05C664,
+    0x05C666: g_05C666,
+    0x05C668: g_05C668,
+    0x05C66A: g_05C66A,
+    0x05C66C: g_05C66C,
+    0x05C66E: g_05C66E,
+    0x05C670: g_05C670,
+    0x05C672: g_05C672,
+    0x05C674: g_05C674,
+    0x05C676: g_05C676,
+    0x05C678: g_05C678,
+    0x05C67A: g_05C67A,
+    0x05C67C: g_05C67C,
+    0x05C67E: g_05C67E,
+    0x05C680: g_05C680,
+    0x05C682: g_05C682,
+    0x05C684: g_05C684,
+    0x05C686: g_05C686,
+    0x05C688: g_05C688,
+    0x05C68A: g_05C68A,
+    0x05C68C: g_05C68C,
+    0x05C68E: g_05C68E,
+    0x05C690: g_05C690,
+    0x05C692: g_05C692,
+    0x05C694: g_05C694,
+    0x05C696: g_05C696,
+    0x05C698: g_05C698,
+    0x05C69A: g_05C69A,
+    0x05C69C: g_05C69C,
+    0x05C69E: g_05C69E,
+    0x05C6A0: g_05C6A0,
+    0x05C6A4: g_05C6A4,
+    0x05C6A6: g_05C6A6,
+    0x05C6A8: g_05C6A8,
+    0x05C6AC: g_05C6AC,
+    0x05C6B2: g_05C6B2,
+    0x05C6B4: g_05C6B4,
+    0x05C6B6: g_05C6B6,
+    0x05C6BA: g_05C6BA,
+    0x05C6BC: g_05C6BC,
+    0x05C6BE: g_05C6BE,
+    0x05C6C2: g_05C6C2,
+    0x05C6C4: g_05C6C4,
+    0x05C8B8: g_05C8B8,
+    0x05C8BA: g_05C8BA,
+    0x05C8BC: g_05C8BC,
+    0x05C8BE: g_05C8BE,
+    0x05C8C0: g_05C8C0,
+    0x05C8C2: g_05C8C2,
+    0x05C8C4: g_05C8C4,
+    0x05C8C6: g_05C8C6,
+    0x05C8C8: g_05C8C8,
+    0x05C8CA: g_05C8CA,
+    0x05C8CC: g_05C8CC,
+    0x05C8CE: g_05C8CE,
+    0x05C8D0: g_05C8D0,
+    0x05C8D2: g_05C8D2,
+    0x05C8D4: g_05C8D4,
+    0x05C8D6: g_05C8D6,
+    0x05C8D8: g_05C8D8,
+    0x05C8DA: g_05C8DA,
+    0x05C8DC: g_05C8DC,
+    0x05C8DE: g_05C8DE,
+    0x05C8E0: g_05C8E0,
+    0x05C8E2: g_05C8E2,
+    0x05C8E4: g_05C8E4,
+    0x05C8E6: g_05C8E6,
+    0x05C8E8: g_05C8E8,
+    0x05C8EA: g_05C8EA,
+    0x05C8EC: g_05C8EC,
+    0x05C8EE: g_05C8EE,
+    0x05C8F0: g_05C8F0,
+    0x05C8F2: g_05C8F2,
+    0x05C8F4: g_05C8F4,
+    0x05C8F6: g_05C8F6,
+    0x05C8F8: g_05C8F8,
+    0x05C8FA: g_05C8FA,
+    0x05C8FC: g_05C8FC,
+    0x05C8FE: g_05C8FE,
+    0x05C900: g_05C900,
+    0x05C902: g_05C902,
+    0x05C904: g_05C904,
+    0x05C906: g_05C906,
+    0x05C908: g_05C908,
+    0x05C90A: g_05C90A,
+    0x05C90C: g_05C90C,
+    0x05C90E: g_05C90E,
+    0x05C910: g_05C910,
+    0x05C912: g_05C912,
+    0x05C914: g_05C914,
+    0x05C916: g_05C916,
+    0x05C918: g_05C918,
+    0x05C91A: g_05C91A,
+    0x05C91C: g_05C91C,
+    0x05C91E: g_05C91E,
+    0x05C920: g_05C920,
+    0x05C922: g_05C922,
+    0x05C924: g_05C924,
+    0x05C926: g_05C926,
+    0x05C928: g_05C928,
+    0x05C92A: g_05C92A,
+    0x05C92C: g_05C92C,
+    0x05C92E: g_05C92E,
+    0x05C930: g_05C930,
+    0x05C932: g_05C932,
+    0x05C934: g_05C934,
+    0x05C936: g_05C936,
+    0x05C938: g_05C938,
+    0x05C93A: g_05C93A,
+    0x05C93C: g_05C93C,
+    0x05C93E: g_05C93E,
+    0x05C940: g_05C940,
+    0x05C942: g_05C942,
+    0x05C944: g_05C944,
+    0x05C946: g_05C946,
+    0x05C948: g_05C948,
+    0x05C94A: g_05C94A,
+    0x05C94C: g_05C94C,
+    0x05C94E: g_05C94E,
+    0x05C950: g_05C950,
+    0x05C952: g_05C952,
+    0x05C954: g_05C954,
+    0x05C956: g_05C956,
+    0x05C958: g_05C958,
+    0x05C95A: g_05C95A,
+    0x05C95C: g_05C95C,
+    0x05C95E: g_05C95E,
+    0x05C960: g_05C960,
+    0x05C962: g_05C962,
+    0x05C964: g_05C964,
+    0x05C966: g_05C966,
+    0x05C968: g_05C968,
+    0x05C96A: g_05C96A,
+    0x05C96C: g_05C96C,
+    0x05C96E: g_05C96E,
+    0x05C970: g_05C970,
+    0x05C972: g_05C972,
+    0x05C974: g_05C974,
+    0x05C976: g_05C976,
+    0x05C978: g_05C978,
+    0x05C97A: g_05C97A,
+    0x05C97C: g_05C97C,
+    0x05C97E: g_05C97E,
+    0x05C980: g_05C980,
+    0x05C982: g_05C982,
+    0x05C984: g_05C984,
+    0x05C986: g_05C986,
+    0x05C988: g_05C988,
+    0x05C98A: g_05C98A,
+    0x05C98C: g_05C98C,
+    0x05C98E: g_05C98E,
+    0x05C990: g_05C990,
+    0x05C992: g_05C992,
+    0x05C994: g_05C994,
+    0x05C996: g_05C996,
+    0x05C998: g_05C998,
+    0x05C99A: g_05C99A,
+    0x05C99C: g_05C99C,
+    0x05C99E: g_05C99E,
+    0x05C9A0: g_05C9A0,
+    0x05C9A2: g_05C9A2,
+    0x05C9A4: g_05C9A4,
+    0x05C9A6: g_05C9A6,
+    0x05C9A8: g_05C9A8,
+    0x05C9AA: g_05C9AA,
+    0x05C9AC: g_05C9AC,
+    0x05C9AE: g_05C9AE,
+    0x05C9B0: g_05C9B0,
+    0x05C9B4: g_05C9B4,
+    0x05C9B6: g_05C9B6,
+    0x05C9B8: g_05C9B8,
+    0x05C9BC: g_05C9BC,
+    0x05C9C2: g_05C9C2,
+    0x05C9C4: g_05C9C4,
+    0x05C9C6: g_05C9C6,
+    0x05C9CA: g_05C9CA,
+    0x05C9CC: g_05C9CC,
+    0x05C9CE: g_05C9CE,
+    0x05C9D2: g_05C9D2,
+    0x05C9D4: g_05C9D4,
     0x05C9D6: g_05C9D6,
     0x05CACE: g_05CACE,
     0x05CBEA: g_05CBEA,
@@ -288711,7 +297170,7 @@ CLEANF.update({
     0x077590: f_077590,
     0x077640: f_077640,
     0x077670: g_077670,
-    0x0776E2: g_0776E2,
+    0x0776E2: f_0776E2,
     0x07773E: g_07773E,
     0x07776C: g_07776C,
     0x077778: g_077778,
@@ -288724,7 +297183,7 @@ CLEANF.update({
     0x077A36: g_077A36,
     0x077A60: g_077A60,
     0x077A8E: f_077A8E,
-    0x077A96: g_077A96,
+    0x077A96: f_077A96,
     0x077AB6: g_077AB6,
     0x077AD6: g_077AD6,
     0x077B68: f_077B68,
@@ -290493,9 +298952,9 @@ CLEANF.update({
     0x08E4B4: f_08E4B4,
     0x08E4E6: g_08E4E6,
     0x08E4FE: g_08E4FE,
-    0x08E52A: g_08E52A,
+    0x08E52A: f_08E52A,
     0x08E566: g_08E566,
-    0x08E592: g_08E592,
+    0x08E592: f_08E592,
     0x08E5CE: g_08E5CE,
     0x08E622: g_08E622,
     0x08E640: g_08E640,
@@ -290535,9 +298994,9 @@ CLEANF.update({
     0x08EB0C: f_08EB0C,
     0x08EB56: g_08EB56,
     0x08EB6C: g_08EB6C,
-    0x08EB96: g_08EB96,
-    0x08EBA4: g_08EBA4,
-    0x08EBF6: g_08EBF6,
+    0x08EB96: f_08EB96,
+    0x08EBA4: f_08EBA4,
+    0x08EBF6: f_08EBF6,
     0x08EC50: g_08EC50,
     0x08ECB0: g_08ECB0,
     0x08ECDA: g_08ECDA,
@@ -290861,38 +299320,254 @@ CLEANF.update({
     0x0922AA: g_0922AA,
     0x0922AC: g_0922AC,
     0x0922B0: g_0922B0,
+    0x0922C0: g_0922C0,
+    0x09232A: g_09232A,
+    0x092348: g_092348,
+    0x092366: g_092366,
+    0x0923BC: g_0923BC,
+    0x0923DA: g_0923DA,
+    0x0923F8: g_0923F8,
+    0x092420: g_092420,
+    0x09243E: g_09243E,
+    0x092480: g_092480,
+    0x092786: g_092786,
+    0x092796: g_092796,
+    0x092798: g_092798,
+    0x0927A0: g_0927A0,
+    0x0927B6: g_0927B6,
+    0x0927C6: g_0927C6,
+    0x0927C8: g_0927C8,
+    0x0927D0: g_0927D0,
+    0x0927E6: g_0927E6,
+    0x0927F6: g_0927F6,
+    0x0927F8: g_0927F8,
+    0x092800: g_092800,
+    0x09281C: g_09281C,
+    0x09285E: g_09285E,
+    0x09286E: g_09286E,
+    0x092870: g_092870,
+    0x092878: g_092878,
+    0x092894: g_092894,
+    0x0928D8: g_0928D8,
+    0x092914: g_092914,
+    0x092958: g_092958,
+    0x092994: g_092994,
+    0x0929A4: g_0929A4,
+    0x0929A6: g_0929A6,
+    0x0929AE: g_0929AE,
+    0x0929CA: g_0929CA,
+    0x092A06: g_092A06,
     0x092A16: g_092A16,
+    0x092A18: g_092A18,
+    0x092A20: g_092A20,
+    0x092A36: g_092A36,
+    0x092A46: g_092A46,
+    0x092A48: g_092A48,
+    0x092A50: g_092A50,
+    0x092A66: g_092A66,
+    0x092A76: g_092A76,
+    0x092A78: g_092A78,
+    0x092A80: g_092A80,
+    0x092A96: g_092A96,
+    0x092AA6: g_092AA6,
+    0x092AA8: g_092AA8,
+    0x092AB0: g_092AB0,
+    0x092DF0: g_092DF0,
+    0x092E00: g_092E00,
+    0x092E08: g_092E08,
+    0x092E10: g_092E10,
     0x092E18: g_092E18,
+    0x092E20: g_092E20,
+    0x092E28: g_092E28,
     0x092E30: g_092E30,
+    0x092E32: g_092E32,
+    0x092E3A: g_092E3A,
+    0x092E56: g_092E56,
+    0x092E66: g_092E66,
+    0x092E6E: g_092E6E,
+    0x092E76: g_092E76,
+    0x092E80: g_092E80,
+    0x092E88: g_092E88,
+    0x092E98: g_092E98,
+    0x092EA0: g_092EA0,
+    0x092F00: g_092F00,
+    0x092F08: g_092F08,
+    0x092F44: g_092F44,
+    0x092F88: g_092F88,
+    0x092F98: g_092F98,
+    0x092F9A: g_092F9A,
+    0x092FA2: g_092FA2,
+    0x092FB8: g_092FB8,
+    0x092FFA: g_092FFA,
+    0x093012: g_093012,
     0x093022: g_093022,
+    0x09302A: g_09302A,
     0x09302E: g_09302E,
     0x093032: g_093032,
     0x09303A: g_09303A,
     0x093042: g_093042,
     0x09304C: g_09304C,
+    0x09305A: g_09305A,
+    0x0930B6: g_0930B6,
+    0x0930FA: g_0930FA,
+    0x093118: g_093118,
+    0x093130: g_093130,
+    0x093140: g_093140,
+    0x093148: g_093148,
+    0x093150: g_093150,
+    0x09315A: g_09315A,
+    0x093162: g_093162,
+    0x09317E: g_09317E,
+    0x09318E: g_09318E,
+    0x093190: g_093190,
+    0x093198: g_093198,
     0x0934E2: g_0934E2,
     0x0934EA: g_0934EA,
     0x0934EC: g_0934EC,
     0x0934F0: g_0934F0,
     0x0934F2: g_0934F2,
+    0x0934F4: g_0934F4,
+    0x0934FC: g_0934FC,
     0x093512: g_093512,
     0x093522: g_093522,
+    0x093524: g_093524,
+    0x09352C: g_09352C,
+    0x093798: g_093798,
+    0x0937A8: g_0937A8,
+    0x0937B0: g_0937B0,
+    0x0937B8: g_0937B8,
+    0x0937C0: g_0937C0,
+    0x0937C8: g_0937C8,
+    0x0937D0: g_0937D0,
+    0x0937EE: g_0937EE,
+    0x093830: g_093830,
+    0x09384E: g_09384E,
+    0x09385E: g_09385E,
+    0x093866: g_093866,
+    0x09386E: g_09386E,
+    0x09387E: g_09387E,
+    0x093886: g_093886,
+    0x09388E: g_09388E,
+    0x093896: g_093896,
+    0x09389E: g_09389E,
+    0x0938A6: g_0938A6,
+    0x0938AE: g_0938AE,
+    0x0938B6: g_0938B6,
+    0x0938BC: g_0938BC,
+    0x0938BE: g_0938BE,
+    0x0938C6: g_0938C6,
     0x09393C: g_09393C,
     0x09394C: g_09394C,
+    0x093954: g_093954,
+    0x09395C: g_09395C,
+    0x093998: g_093998,
+    0x0939DA: g_0939DA,
+    0x0939E2: g_0939E2,
+    0x0939EA: g_0939EA,
+    0x0939EC: g_0939EC,
+    0x0939F4: g_0939F4,
     0x093A10: g_093A10,
+    0x093A22: g_093A22,
+    0x093A2A: g_093A2A,
+    0x093A40: g_093A40,
+    0x093A50: f_093A50,
+    0x093A52: g_093A52,
+    0x093A5A: g_093A5A,
+    0x093A70: g_093A70,
+    0x093A80: g_093A80,
+    0x093A82: g_093A82,
+    0x093A8A: g_093A8A,
+    0x093AA0: g_093AA0,
+    0x093AB0: g_093AB0,
+    0x093AB2: g_093AB2,
+    0x093ABA: g_093ABA,
+    0x093AD0: g_093AD0,
+    0x093B14: g_093B14,
+    0x093B32: g_093B32,
+    0x093B4A: g_093B4A,
+    0x093B70: g_093B70,
+    0x093BB2: g_093BB2,
     0x094512: g_094512,
+    0x094514: g_094514,
+    0x09451C: g_09451C,
+    0x09474A: g_09474A,
     0x09476A: g_09476A,
+    0x09477C: g_09477C,
+    0x0949BC: g_0949BC,
     0x0949DC: g_0949DC,
+    0x0949EE: g_0949EE,
+    0x094C30: g_094C30,
+    0x094C40: g_094C40,
+    0x094C48: g_094C48,
+    0x094C50: g_094C50,
+    0x094C8C: g_094C8C,
+    0x094CCE: g_094CCE,
+    0x094D04: g_094D04,
+    0x094D4A: g_094D4A,
+    0x094D82: g_094D82,
+    0x094DC4: g_094DC4,
+    0x094DFA: g_094DFA,
+    0x094E3C: g_094E3C,
+    0x094E5C: g_094E5C,
+    0x094EA0: g_094EA0,
+    0x094EB0: g_094EB0,
+    0x094EB6: g_094EB6,
+    0x094EBE: g_094EBE,
+    0x094EEE: g_094EEE,
+    0x094F00: g_094F00,
     0x094F10: g_094F10,
+    0x094F12: g_094F12,
+    0x094F1A: g_094F1A,
+    0x094F56: g_094F56,
+    0x094FBE: g_094FBE,
+    0x094FD0: g_094FD0,
+    0x094FE0: g_094FE0,
+    0x094FE2: g_094FE2,
+    0x094FEA: g_094FEA,
+    0x094FF8: g_094FF8,
     0x095010: g_095010,
+    0x095052: g_095052,
     0x095072: g_095072,
+    0x095084: g_095084,
+    0x095306: g_095306,
+    0x095348: g_095348,
+    0x095368: g_095368,
     0x095388: g_095388,
+    0x09539A: g_09539A,
+    0x095634: g_095634,
+    0x095644: g_095644,
+    0x095646: g_095646,
+    0x09564E: g_09564E,
     0x095690: g_095690,
+    0x095692: g_095692,
+    0x09569A: g_09569A,
+    0x0958C8: g_0958C8,
     0x0958E8: g_0958E8,
+    0x0958FA: g_0958FA,
+    0x095B72: g_095B72,
+    0x095BB6: g_095BB6,
     0x095BD6: g_095BD6,
+    0x095BE8: g_095BE8,
+    0x095E2A: g_095E2A,
+    0x095E3A: g_095E3A,
+    0x095E42: g_095E42,
+    0x095E4A: g_095E4A,
+    0x095E84: g_095E84,
+    0x095EC8: g_095EC8,
     0x095F0A: g_095F0A,
+    0x095F40: g_095F40,
+    0x095F86: g_095F86,
+    0x095FBE: g_095FBE,
+    0x095FF4: g_095FF4,
     0x096014: g_096014,
+    0x096026: g_096026,
+    0x096266: g_096266,
     0x096286: g_096286,
+    0x096298: g_096298,
+    0x096532: g_096532,
+    0x096542: g_096542,
+    0x096544: g_096544,
+    0x09654C: g_09654C,
     0x0967C0: g_0967C0,
     0x0967FE: g_0967FE,
     0x096820: g_096820,

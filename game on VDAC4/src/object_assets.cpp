@@ -18,7 +18,8 @@ bool ObjectAssets::start(AssetReader reader,VideoIo io,uint32_t base,unsigned by
     if(sources_[0]||!io.allocate||!io.deallocate||!reader.read_at||bytes<4096)return fail("OBJECT ASSETS STATE");
     clear_lookup();
     uint32_t h[32];if(!reader.read_at(reader.context,base,reinterpret_cast<uint8_t*>(h),sizeof h))return fail("OBJECT HEADER READ");
-    bool universal=!std::memcmp(h,"MSOBJDM4",8)&&h[2]==4;
+    const bool tiles32=!std::memcmp(h,"MSOBJDM5",8)&&h[2]==5;
+    bool universal=tiles32||(!std::memcmp(h,"MSOBJDM4",8)&&h[2]==4);
     bool banked=universal||(!std::memcmp(h,"MSOBJDM3",8)&&h[2]==3);
     if((!banked&&(std::memcmp(h,"MSOBJDM2",8)||h[2]!=2))||h[3]!=4096||!h[4]||h[4]>65535||h[5]>65535||h[9]!=bytes||h[6]!=4096||base>0xffffffffu-bytes||
        h[7]%4096||h[8]%4096||h[6]>bytes||h[4]*24>bytes-h[6]||h[7]<h[6]+h[4]*24||h[7]>bytes||h[5]*16>bytes-h[7]||
@@ -60,14 +61,14 @@ bool ObjectAssets::start(AssetReader reader,VideoIo io,uint32_t base,unsigned by
             if(!tiles_)problem="OBJECT TILES MEMORY";
             else if(!reader.read_at(reader.context,base+h[29],tiles_,32768))problem="OBJECT TILES READ";
             else if(~crc_step(tiles_,32768,~0u)!=h[31])problem="OBJECT TILES CRC";
-            else for(unsigned n=0;n<1024;++n){uint32_t at;std::memcpy(&at,tiles_+n*4,4);
-                if(at!=0xffffffffu&&((at&32767)||at<h[8]||at>bytes||32768>bytes-at)){problem="OBJECT TILE BANK FORMAT";break;}}
+            else for(unsigned n=0,rows=tiles32?4096:1024,unit=tiles32?8192:32768;n<rows;++n){uint32_t at;std::memcpy(&at,tiles_+n*4,4);
+                if(at!=0xffffffffu&&((at&(unit-1))||at<h[8]||at>bytes||unit>bytes-at)){problem="OBJECT TILE BANK FORMAT";break;}}
         }
     }
     if(problem){close();return fail(problem);}
     if(banked&&((h[24]|h[25])&32767)){close();return fail("OBJECT FONT BANK ALIGNMENT");}
     build_key_ranges(key_ranges_,h[4],[this](unsigned i){return source(i).key[0];});
-    count_=h[4];part_count_=h[5];font_[0]=h[12];font_[1]=h[13];font_variants_[0]=h[24];font_variants_[1]=h[25];base_=base;data_at_=h[8];length_=bytes;bank_shift_=banked?15:0;error_="";return true;
+    count_=h[4];part_count_=h[5];font_[0]=h[12];font_[1]=h[13];font_variants_[0]=h[24];font_variants_[1]=h[25];base_=base;data_at_=h[8];length_=bytes;bank_shift_=banked?15:0;tile_shift_=tiles32?5:7;error_="";return true;
 }
 const ObjectAssets::Source* ObjectAssets::find(const uint32_t* key)const{
     auto& set=lookup_[(key[0]^(key[1]>>7)^(key[2]>>15)^(key[3]>>24))&31];
@@ -95,7 +96,7 @@ bool ObjectAssets::range(uint32_t at,unsigned bytes,Range& out)const{
 bool ObjectAssets::tile(unsigned code,Range& out,bool& nonempty)const{
     if(!tiles_||code>=131072)return false;
     nonempty=(tiles_[16384+code/8]>>(code&7))&1;if(!nonempty){out={};return true;}
-    uint32_t at;std::memcpy(&at,tiles_+(code/128)*4,4);if(at==0xffffffffu)return false;
-    return range(at+(code%128)*256,256,out);
+    uint32_t at;std::memcpy(&at,tiles_+(code>>tile_shift_)*4,4);if(at==0xffffffffu)return false;
+    return range(at+(code&((1u<<tile_shift_)-1))*256,256,out);
 }
 }

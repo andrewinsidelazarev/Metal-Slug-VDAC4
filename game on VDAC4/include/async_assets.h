@@ -44,6 +44,9 @@ public:
     // Pointer remains valid until release_frame(frame), including during SD work.
     const uint8_t* view(AssetFrame frame, uint32_t block);
     bool release_frame(AssetFrame frame);
+    // Bytes the caller found corrupt (the Z80 link carries media blocks without a checksum): forget the
+    // block so the next request reads it again. A pinned or in-flight block stays; false then.
+    bool drop(uint32_t block);
     bool worker_step(); // exactly one transfer; false means no pending work
     bool worker_step(uint8_t minimum_priority);
 

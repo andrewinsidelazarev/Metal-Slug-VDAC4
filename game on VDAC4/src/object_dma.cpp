@@ -19,6 +19,20 @@
 #ifndef MS_CAPTURED_COLD
 #define MS_CAPTURED_COLD 120
 #endif
+// 1: a bank evicted and loaded again within MS_DMA_HEAT_AGE shown frames is hot (it belongs to the repeating
+// working set). Predictions never evict a hot bank; demand frees a span without hot banks first, then LRU.
+// Heat stops counting when the bank has not been shown for MS_DMA_HEAT_STALE frames. 0: plain LRU (k23 u6).
+// Attract demo k23: the board and the emulator churn ~45 banks per window with a full pool while a lucky run
+// (recB) loaded nothing for minutes: a repeating set slightly over the pool defeats LRU.
+#ifndef MS_DMA_HEAT
+#define MS_DMA_HEAT 0
+#endif
+#ifndef MS_DMA_HEAT_AGE
+#define MS_DMA_HEAT_AGE 600
+#endif
+#ifndef MS_DMA_HEAT_STALE
+#define MS_DMA_HEAT_STALE 1200
+#endif
 #ifndef MS_CAPTURED_QUEUE
 #define MS_CAPTURED_QUEUE 8
 #endif
@@ -29,6 +43,22 @@ bool ObjectDma::start(ObjectDmaIo io,uint32_t file_bytes,uint32_t first,uint32_t
     io_=io;file_bytes_=file_bytes;first_=first/512;end_=end/512;slice_=slice;started_=true;
     std::memset(owners_,255,sizeof owners_);std::memset(lookup_,255,sizeof lookup_);return true;
 }
+unsigned ObjectDma::age_key(uint32_t file){
+#if MS_DMA_HEAT
+    return ((file>>14)*2654435761u)>>21;
+#else
+    return (file>>14)&2047;
+#endif
+}
+unsigned ObjectDma::heat(const Entry& e) const{
+#if MS_DMA_HEAT
+    const unsigned h=heat_[age_key(e.file)];
+    if(!h||(e.visible&&generation_-e.visible>MS_DMA_HEAT_STALE))return 0;
+    return h;
+#else
+    (void)e;return 0;
+#endif
+}
 bool ObjectDma::protected_entry(const Entry& e)const{
     return e.state==2||e.state==4||e.used==epoch_||
         (e.visible&&generation_-e.visible<2&&e.visible>retired_);
@@ -36,9 +66,9 @@ bool ObjectDma::protected_entry(const Entry& e)const{
 unsigned ObjectDma::reclaimable_span(unsigned need) const{
     // Compare complete destinations before evicting anything. A run between
     // two displayed banks can be too small even after every cold page is freed.
-    unsigned best=end_,best_rank=~0u,best_pages=~0u,best_age=0;
+    unsigned best=end_,best_rank=~0u,best_pages=~0u,best_age=0;bool best_hot=true;
     for(unsigned start=first_;start+need<=end_;){
-        unsigned pos=start,next=start,rank=0,displaced=0,age=~0u;
+        unsigned pos=start,next=start,rank=0,displaced=0,age=~0u;bool hot=false;
         bool blocked=false;
         while(pos<start+need){
             const unsigned owner=owners_[pos];
@@ -50,6 +80,7 @@ unsigned ObjectDma::reclaimable_span(unsigned need) const{
                 if(protected_entry(entry)){next=pos;blocked=true;break;}
                 const unsigned priority=due_soon(entry.file)?4:unsigned(entry.retention);
                 if(priority>rank)rank=priority;
+                if(heat(entry))hot=true;
                 displaced+=entry.pages;
                 const unsigned since=order_-entry.order;
                 if(since<age)age=since;
@@ -61,8 +92,8 @@ unsigned ObjectDma::reclaimable_span(unsigned need) const{
         if(!blocked){
             const bool better=MS_DMA_LRU?(age>best_age||(age==best_age&&displaced<best_pages)):
                                          (displaced<best_pages||(displaced==best_pages&&age>best_age));
-            if(rank<best_rank||(rank==best_rank&&better)){
-                best=start;best_rank=rank;best_pages=displaced;best_age=age;
+            if(rank<best_rank||(rank==best_rank&&(hot<best_hot||(hot==best_hot&&better)))){
+                best=start;best_rank=rank;best_pages=displaced;best_age=age;best_hot=hot;
             }
         }
         start=next;
@@ -112,9 +143,41 @@ void ObjectDma::diag(unsigned out[7]){
     for(unsigned i=0;i<4;++i){out[3+i]=diag_age_[i];diag_age_[i]=0;}
     diag_pages_sum_=diag_pages_max_=diag_frames_=0;
 }
+void ObjectDma::evictions(unsigned out[8]){
+    if(!started_){for(unsigned i=0;i<8;++i)out[i]=0;return;}
+    Lock lock(io_);
+    for(unsigned i=0;i<3;++i){out[i]=evictions_[i];evictions_[i]=0;}
+    evictions_[3]=0;
+    unsigned live=0,pages=0,hot=0;
+    for(unsigned i=0;i<active_end_;++i)if(entries_[i].state==3){++live;pages+=entries_[i].pages;if(heat(entries_[i]))++hot;}
+    out[3]=live;out[4]=pages;out[5]=end_-first_;out[6]=reloads_;reloads_=0;out[7]=hot;
+}
+void ObjectDma::composition(unsigned out[13]){
+    for(unsigned i=0;i<13;++i)out[i]=0;
+    if(!started_)return;
+    Lock lock(io_);
+    for(unsigned i=0;i<active_end_;++i){
+        const auto& e=entries_[i];
+        if(e.state==1||e.state==2){out[7]+=e.pages;continue;}
+        if(e.state!=3)continue;
+        out[unsigned(e.retention)&3]+=e.pages;
+        if(e.speculative)out[4]+=e.pages;
+        if(e.visible&&generation_-e.visible<300)out[5]+=e.pages;
+        else if(!e.speculative&&(!e.visible||generation_-e.visible>=1200))out[6]+=e.pages;
+        out[e.pages==32?10:e.pages==64?11:12]+=e.pages;
+        bool overlap=false;
+        for(unsigned j=0;j<active_end_;++j){
+            const auto& o=entries_[j];
+            if(j==i||o.state!=3)continue;
+            if(e.file<o.file+o.pages*512u&&o.file<e.file+e.pages*512u){overlap=true;if(j>i)++out[9];}
+        }
+        if(overlap)out[8]+=e.pages;
+    }
+}
 void ObjectDma::erase(unsigned slot){
     auto& e=entries_[slot];
-    if(e.state==3)evicted_at_[(e.file>>14)&2047]=generation_+1;
+    if(e.state==3){evicted_at_[age_key(e.file)]=generation_+1;++evictions_[evict_reason_<3?evict_reason_:3];}
+    evict_reason_=3;
     auto* link=&lookup_[bucket(e.file)];
     while(*link!=slot)link=&entries_[*link].next;
     *link=e.next;
@@ -153,7 +216,7 @@ bool ObjectDma::waiting_for_frame(){
         else ++blocked_layout_.insufficient;
         return false;
     }
-    if(!allocation_blocked_||busy_)return true;
+    if(!allocation_blocked_||busy_||usb_inflight_)return true;
     bool queued=false;
     for_epoch([&](unsigned i){return queued=entries_[i].state==1;});
     return queued;
@@ -194,6 +257,14 @@ void ObjectDma::abandon_frame(){
     blocked_until_swap_=false;
     for_epoch([&](unsigned slot){if(entries_[slot].state==1)erase(slot);return false;});
     ++epoch_;epoch_reset();
+}
+unsigned ObjectDma::epoch_files(uint32_t* files,unsigned capacity) const{
+    if(!started_)return 0;
+    unsigned n=0;
+    io_.lock(io_.context);
+    for_epoch([&](unsigned i){if(n<capacity)files[n++]=entries_[i].file;return false;});
+    io_.unlock(io_.context);
+    return n;
 }
 void ObjectDma::submitted(){
     if(!started_)return;
@@ -302,13 +373,14 @@ ObjectReady ObjectDma::acquire(uint32_t file,unsigned bytes,uint32_t& ramg,unsig
                     if(e.retention!=Retention::normal&&!(near&&e.retention==Retention::scene))continue;
                     if(e.visible&&(e.visible>retired_||retired_-e.visible<cold_generations))continue;
                     if(mode==Prefetch::captured&&(e.speculative||!e.visible))continue;
+                    if(MS_DMA_HEAT&&heat(e))continue;
                     if(cold==slots||e.retention<entries_[cold].retention||
                        (e.retention==entries_[cold].retention&&int32_t(e.order-entries_[cold].order)<0))cold=n;
                 }
                 if(cold==slots)return ObjectReady::capacity;
                 slot=cold;
                 page=entries_[cold].page;
-                erase(cold);
+                evict_reason_=0;erase(cold);
                 captured_reclaim=true;
                 ++captured_reclaims_;
                 break;
@@ -323,7 +395,7 @@ ObjectReady ObjectDma::acquire(uint32_t file,unsigned bytes,uint32_t& ramg,unsig
                     const unsigned owner=owners_[p];
                     if(owner==none){++p;continue;}
                     p=entries_[owner].page+entries_[owner].pages;
-                    erase(owner);slot=owner;
+                    evict_reason_=1;erase(owner);slot=owner;
                 }
                 break;
             }
@@ -337,17 +409,20 @@ ObjectReady ObjectDma::acquire(uint32_t file,unsigned bytes,uint32_t& ramg,unsig
                 if(due_soon(e.file)!=due_soon(best.file)){if(!due_soon(e.file))victim=n;continue;}
                 // Reclaim ordinary entries first, then one-use plans, then recurring banks.
                 if(e.retention!=best.retention){if(e.retention<best.retention)victim=n;continue;}
+                if(MS_DMA_HEAT&&(heat(e)!=0)!=(heat(best)!=0)){if(!heat(e))victim=n;continue;}
                 if(int32_t(e.order-best.order)<0)victim=n;
             }
             if(victim==slots){
                 if(frame)allocation_blocked_=true;
                 return ObjectReady::pending;
             }
-            erase(victim);
+            evict_reason_=2;erase(victim);
         }
         if(slot==active_end_)++active_end_;
+        {const unsigned key=age_key(file);const uint32_t gone=evicted_at_[key];
+         if(gone&&generation_+1-gone<MS_DMA_HEAT_AGE){++reloads_;if(MS_DMA_HEAT&&heat_[key]<3)++heat_[key];}}
         if(frame){
-            const uint32_t gone=evicted_at_[(file>>14)&2047];
+            const uint32_t gone=evicted_at_[age_key(file)];
             const uint32_t age=generation_+1-gone;
             ++diag_age_[!gone?3:age<60?0:age<300?1:2];
             if(gone&&age<60)++recent_reloads_;
@@ -364,6 +439,31 @@ ObjectReady ObjectDma::acquire(uint32_t file,unsigned bytes,uint32_t& ramg,unsig
     io_.wake(io_.context);return ObjectReady::pending;
 }
 ObjectReady ObjectDma::request(uint32_t file,unsigned bytes,uint32_t& ramg,unsigned priority){return acquire(file,bytes,ramg,priority,true);}
+bool ObjectDma::touch(const BankUse* banks,unsigned count){
+    if(!started_)return false;
+    constexpr unsigned priority=128;   // как request() по умолчанию
+    Lock lock(io_);
+    bool fine=true;
+    for(unsigned n=0;n<count;++n){
+        const auto& use=banks[n];
+        const unsigned slot=covering_slot(use.file,use.bytes);
+        if(slot==none){fine=false;continue;}
+        auto& e=entries_[slot];
+        if(e.state!=3||e.page*512+(use.file-e.file)!=use.ramg){fine=false;continue;}
+        // То же, что acquire() кадра делает с загруженным банком.
+        if(e.used!=epoch_)epoch_add(slot);
+        e.used=epoch_;
+        if(e.retention==Retention::until_used)e.retention=Retention::normal;
+        if(priority>e.priority)e.priority=uint8_t(priority);
+        e.order=++order_;
+        if(e.speculative){
+            e.speculative=false;
+            ++prefetch_hits_;
+            if(e.captured_reclaim)++captured_reclaim_hits_;
+        }
+    }
+    return fine;
+}
 ObjectReady ObjectDma::hint(uint32_t file,unsigned bytes,unsigned priority,bool raw){uint32_t unused=0;return acquire(file,bytes,unused,priority,false,Prefetch::none,raw);}
 bool ObjectDma::prefetch(uint32_t file,unsigned bytes,bool retain_until_used,bool raw){
     uint32_t unused=0;
@@ -524,6 +624,7 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
                 mark_read(io_.packed_warm_page(io_.context,e.file,bytes));
                 e.done=uint16_t(e.done+bytes);e.state=e.done==e.pages*512?3:1;++transfers_;transferred_+=bytes;
                 if(e.state==3&&e.speculative)++prefetched_;
+                if(e.state==3&&io_.loaded)io_.loaded(io_.context,e.file,e.used==epoch_);
             }
             else e.state=k==done?4:1;
             if(e.state!=1||(allocation_blocked_&&e.used!=epoch_))++progress_;
@@ -554,6 +655,7 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
             if(!raw&&!e.done&&n==e.pages*512u&&io_.packed_warm_page)mark_read(io_.packed_warm_page(io_.context,e.file,n));
             e.done=uint16_t(e.done+n);e.state=e.done==e.pages*512?3:1;++transfers_;transferred_+=n;
             if(e.state==3&&e.speculative)++prefetched_;
+            if(e.state==3&&io_.loaded)io_.loaded(io_.context,e.file,e.used==epoch_);
         }
         else e.state=4;
         // The render retry only needs to wake when it can resolve a source
@@ -561,5 +663,49 @@ bool ObjectDma::step(bool allow_warm,bool allow_speculation,bool pace_transition
         if(e.state!=1||(allocation_blocked_&&e.used!=epoch_))++progress_;
     }
     return true;
+}
+bool ObjectDma::usb_take(bool allow_speculation,bool pace_transition,UsbJob& job){
+    if(!started_)return false;
+    Lock lock(io_);
+    if(usb_inflight_>=usb_limit)return false;
+    unsigned slot=slots;
+    // The same choice as step(): this frame's banks first, then priority, then age. No warm here: the drive is
+    // read directly.
+    for(unsigned i=0;i<active_end_;++i){
+        const auto& entry=entries_[i];
+        const bool current=entry.used==epoch_;
+        if(entry.state!=1)continue;
+        if(entry.speculative&&!current){
+            if(!allow_speculation)continue;
+            if(pace_transition&&entry.raw&&entry.retention==Retention::transition&&
+               last_background_generation_==generation_)continue;
+        }
+        if(slot==slots){slot=i;continue;}
+        const auto& selected=entries_[slot];
+        const bool selected_current=selected.used==epoch_;
+        if(current!=selected_current){if(current)slot=i;continue;}
+        if(entry.priority>selected.priority||
+           (entry.priority==selected.priority&&int32_t(entry.order-selected.order)<0))slot=i;
+    }
+    if(slot==slots)return false;
+    auto& e=entries_[slot];e.state=2;++usb_inflight_;
+    const unsigned remaining=e.pages*512u-e.done;
+    // A packed stream goes whole (its bank, split bank or strip); a raw bank in slices.
+    job={slot,e.file+e.done,e.page*512u+e.done,!e.raw&&!e.done?remaining:remaining<slice_?remaining:slice_,e.raw,
+         e.used==epoch_,io_.trace?io_.millis(io_.context):0};
+    if(pace_transition&&e.raw&&e.retention==Retention::transition&&e.speculative&&e.used!=epoch_)
+        last_background_generation_=generation_;
+    return true;
+}
+void ObjectDma::usb_done(const UsbJob& job,bool okay){
+    if(io_.trace)io_.trace(io_.context,'U',1,job.current,job.began,io_.millis(io_.context)-job.began);
+    Lock lock(io_);auto& e=entries_[job.slot];
+    if(usb_inflight_)--usb_inflight_;
+    if(okay){
+        e.done=uint16_t(e.done+job.bytes);e.state=e.done==e.pages*512?3:1;++transfers_;transferred_+=job.bytes;
+        if(e.state==3&&e.speculative)++prefetched_;
+        if(e.state==3&&io_.loaded)io_.loaded(io_.context,e.file,e.used==epoch_);
+    }else e.state=1;   // step() on the Evo pipe takes it
+    if(e.state!=1||(allocation_blocked_&&e.used!=epoch_))++progress_;
 }
 }

@@ -47,6 +47,9 @@ private:
     Source* sources_[blocks]{};Part* parts_[blocks]{};
     uint8_t font_empty_[1024]{};
     uint8_t* tiles_=nullptr;
+    // Codes per row of the tile table: 128 (MSOBJDM4, a 32 KiB bank per row) or 32 (MSOBJDM5, an 8 KiB block per
+    // row: tiles drawn together are re-laid into the same 16 KiB RAM_G unit).
+    unsigned tile_shift_=7;
     // A frame can alternate several immutable source keys in the same bucket.
     struct Lookup {uint32_t key[4]{};const Source* value=nullptr;};
     struct LookupSet {Lookup entries[4];uint8_t next=0,count=0;};

@@ -68,7 +68,7 @@ run.cmd
 | `python/mslug/video.py` | вывод спрайтов и fix-слоя (numba) |
 | `python/mslug/sound.py` | звуковой драйвер Z80 + YM2610 из `mslug_audio_capture.dll`: два экземпляра, музыка и эффекты |
 | `python/mslug/headless.py` | прогон без окна: хэши ОЗУ по кадрам, снимки, сценарий нажатий |
-| `build/lift/mslug_code.py` | код игры, сгенерированный из 68000 (около 10 700 функций) |
+| `build/lift/mslug_code.py` | код игры, сгенерированный из 68000 (около 11 200 функций) |
 | `tools/lift68k_py.py` | генератор `mslug_code.py` |
 | `tools/lift_insn_test.py`, `tools/lift_diffcheck.py` | сверка перевода инструкций и вызовов с интерпретатором 68000 |
 

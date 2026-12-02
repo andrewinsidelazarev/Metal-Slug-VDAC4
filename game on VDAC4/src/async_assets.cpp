@@ -105,6 +105,21 @@ bool AsyncAssets::release_frame(AssetFrame frame) {
     return true;
 }
 
+bool AsyncAssets::drop(uint32_t key) {
+    if (!count_) return false;
+    Guard guard(lock_);
+    for (unsigned i = 0; i < count_; ++i) {
+        Block& b = blocks_[i];
+        if (b.state == State::empty || b.key != key) continue;
+        // A queued block has no bytes yet: its read is still to come.
+        if (b.state == State::queued) return true;
+        if (b.pins || b.state == State::reading) return false;
+        b.state = State::empty;
+        return true;
+    }
+    return true;
+}
+
 bool AsyncAssets::worker_step() { return worker_step(0); }
 
 bool AsyncAssets::worker_step(uint8_t minimum_priority) {

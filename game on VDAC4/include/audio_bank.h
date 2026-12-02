@@ -20,6 +20,13 @@ public:
     bool music_input_range(uint32_t& file,unsigned& bytes)const;
     // Queue compressed SFX pages through the caller's asynchronous reader.
     void effect_prefetch(void (*hint)(uint32_t file,unsigned bytes)){effect_hint_=hint;}
+    // Линия Z80→ESP везёт медиаблоки без контрольной суммы: искажённый байт доходит до звука. Блок IMA с
+    // неверным заголовком читается с карты заново (forget снимает эти байты из кэша чтения); не вышло и
+    // во второй раз — вместо блока тишина, игра идёт дальше.
+    void forget_reads(void (*forget)(uint32_t file,unsigned bytes)){forget_=forget;}
+    unsigned bad_blocks()const{return bad_blocks_;}
+    unsigned silenced_blocks()const{return silenced_blocks_;}
+    uint32_t last_bad_file()const{return last_bad_file_;}
     void stop_music(){music_.active=false;}
     void stop_effects();
     void stop_group(uint32_t group);
@@ -95,6 +102,9 @@ private:
     Attack attacks_[256]{};
     const uint8_t* attack_pages_[16]{};
     unsigned attack_count_=0,attack_hits_=0;
+    void (*forget_)(uint32_t,unsigned)=nullptr;
+    unsigned bad_blocks_=0,silenced_blocks_=0;uint32_t last_bad_file_=0;
+    void drop_effect_page(uint32_t page);
     ResidentEffects* effect_decoders_=nullptr;
     struct WarmPart {uint32_t offset=0,frames=0;unsigned channels=0;int16_t* pages[8]{};};
     WarmPart warm_[4]{};

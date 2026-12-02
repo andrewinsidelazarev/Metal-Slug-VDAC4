@@ -19,7 +19,8 @@ extern "C" {
 #include "ms_imports.h"
 #include <csetjmp>
 #ifdef MS_PREP_PROF
-extern uint32_t ms_prep_prof[32];   // src/object_video.cpp: такты стадий prepare() (сборка для эмулятора)
+extern uint32_t ms_prep_prof[40];   // src/object_video.cpp: такты стадий prepare() (сборка для эмулятора)
+extern uint32_t ms_frame_prof[8];   // object_gpu.cpp: такты частей ms_object_frame нарастающим итогом
 #endif
 int64_t ng_frame_start;
 uint32_t ms_prof[MS_PROF_COUNT];
@@ -102,6 +103,17 @@ void add_delay_slot(){
     ms_core->mutex_unlock(plan_mutex);
     ms_core->log("MS DELAY slots=4");
 }
+#ifdef MS_PREP_PROF
+// Долгие кадры: снимки, которые так и не показаны. over — логика затёрла готовый снимок (свободного слота нет);
+// nopub — кадр логики без снимка; drop — отрисовка пропустила старый снимок ради более нового;
+// repl — снимок, ждавший банков, заменён новым (prefetch_snapshot). Все под plan_mutex.
+std::atomic<unsigned> lost_over{0},lost_nopub{0},lost_drop{0},lost_repl{0};
+#define LOST(name) name.fetch_add(1,std::memory_order_relaxed)
+unsigned lost_all(){return lost_over.load(std::memory_order_relaxed)+lost_nopub.load(std::memory_order_relaxed)+
+                           lost_drop.load(std::memory_order_relaxed)+lost_repl.load(std::memory_order_relaxed);}
+#else
+#define LOST(name) ((void)0)
+#endif
 void snapshot_done(){ms_core->mutex_lock(plan_mutex);if(reading>=0){slots[reading].state=0;reading=-1;}ms_core->mutex_unlock(plan_mutex);}
 std::atomic<bool> logic_done{true},boot_ready{false},first_consumed{false},first_presented{false};
 std::atomic<bool> logic_ready{false};
@@ -161,6 +173,7 @@ int acquire() {
         if(slot<0)slot=oldest;
         if(queued<2)slot=-1;
         if(slot>=0&&slots[slot].ahead)++ahead_lost;
+        if(first_presented.load(std::memory_order_relaxed)){if(slot>=0)LOST(lost_over);else LOST(lost_nopub);}
     }
     if(slot>=0){slots[slot].state=1;slots[slot].ahead=false;}
     ms_core->mutex_unlock(plan_mutex);return slot;
@@ -185,7 +198,7 @@ bool prefetch_snapshot(){
     if(ahead<0)return false;
     bool ready=ms_object_prefetch_next(*slots[ahead].scene);
     ms_core->mutex_lock(plan_mutex);
-    if(ready){slots[reading].state=0;slots[ahead].state=3;reading=ahead;last_chosen=slots[ahead].serial;}
+    if(ready){slots[reading].state=0;slots[ahead].state=3;reading=ahead;last_chosen=slots[ahead].serial;LOST(lost_repl);}
     else{slots[ahead].state=2;slots[ahead].ahead=true;}
     ms_core->mutex_unlock(plan_mutex);
     return ready;
@@ -256,6 +269,20 @@ void end_frame() {
         const unsigned effects=ms_mixed_sfx_cycles.load(std::memory_order_relaxed)-frame_sfx_cycles;
         ms_core->log("MS SLOW TICK logic=%u beganMs=%u nativeMs=%u promMs=%u promReads=%u",ms_frames.load(),frame_clock,native_ms,program_wait,program_reads);
         ms_core->log("MS TICK PROFILE logic=%u wallCycles=%u sfxCompletedCycles=%u",trace_tick,wall_cycles,effects);
+    }
+    {   // Положение в уровне для плана подкачки: режим BIOS (0x10FDAF), миссия (0x106ECF, по ней игра выбирает
+        // музыку), X камеры (0x106F50, целая часть).
+        const auto* w=ms::board_ram();
+        const uint32_t position=uint32_t(w[0xfdaf]&3)<<30|uint32_t(w[0x6ecf]&7)<<27|(unsigned(w[0x6f50])<<8|w[0x6f51]);
+        ms_level_position.store(position,std::memory_order_relaxed);
+#if MS_LEVEL_RECORD
+        // Раз в 30 тактов — байты WRAM около камеры: искать в записи Y камеры и номер участка уровня.
+        if(trace_tick%30==0){
+            char hex[2*48+1];
+            for(unsigned i=0;i<48;++i)std::snprintf(hex+2*i,3,"%02X",w[0x6f40+i]);
+            ms_core->log("MS LP t=%u p=%08X %s",trace_tick,unsigned(position),hex);
+        }
+#endif
     }
     if(ms_transition_banks.demo_count){
         const auto* w=ms::board_ram();
@@ -377,7 +404,8 @@ int ms_logic_prepare() {
     logic_done.store(false,std::memory_order_relaxed);
     // All module loads have finished. Logic reads game data through the Evo
     // worker and never opens ESP flash. Keep the native call depth on either heap.
-    const int made=ms_core->task_start(logic,nullptr,LOGIC_STACK|ZM_TASK_STACK_PSRAM,3,0);
+    // PROM page misses read the DAT (ms_read): from the USB drive data_read runs on this stack, +8 KiB for it.
+    const int made=ms_core->task_start(logic,nullptr,(ms_usb_active()?LOGIC_STACK+8192:LOGIC_STACK)|ZM_TASK_STACK_PSRAM,3,0);
     if(made!=ZM_OK) {
         logic_done.store(true,std::memory_order_release);
         char error[64];std::snprintf(error,sizeof error,"LOGIC TASK %d STACK %u",made,unsigned(LOGIC_STACK));
@@ -553,8 +581,10 @@ bool ms_game() {
     uint32_t last_sleep=ms_core->millis();
     unsigned wnd=0,idle_ms=0,thrash_frames=0;uint32_t lookahead_cyc=0;unsigned delay=MS_DISPLAY_DELAY;
     uint32_t tick[6]{};
-    {   // Сколько на этой прошивке длятся delay(1) и ожидания сигнала (тик FreeRTOS), тысячи тактов.
-        void* probe=ms_core->signal_create();const uint32_t m0=ms_core->millis(),c0=ms_cycles();
+    {   // Сколько на этой прошивке длятся delay(1) и ожидания сигнала (тик FreeRTOS), тысячи тактов. Сигнал для
+        // пробы больше не создаётся: их у приложения 16 на всё (ModuleApp::kMaxSync), а удалить нельзя; ожидания
+        // сигнала давно измерены (k9: тик 1 мс), осталась только delay(1).
+        void* probe=nullptr;const uint32_t m0=ms_core->millis(),c0=ms_cycles();
         ms_core->delay(1);const uint32_t c1=ms_cycles();
         if(probe)ms_core->signal_wait(probe,1);
         const uint32_t c2=ms_cycles();
@@ -565,6 +595,34 @@ bool ms_game() {
         tick[0]=(c1-c0)/1000;tick[1]=(c2-c1)/1000;tick[2]=(c3-c2)/1000;tick[3]=(c4-c3)/1000;tick[4]=(c4-c0)/1000;tick[5]=ms_core->millis()-m0;
         ms_core->log("MS TICK Kcyc delay1=%u wait1=%u wait5=%u wait10=%u total=%u ms=%u",tick[0],tick[1],tick[2],tick[3],tick[4],tick[5]);
     }
+#ifdef MS_PREP_PROF
+    // Долгие кадры: цикл отрисовки — от конца одного снимка (показан или пропущен по ёмкости) до конца
+    // следующего; его такты по частям. Цикл с потерей — тот, за время которого хоть один снимок не показан.
+    // LC_RG — ожидание замка RAM_G, уже вошедшее в LC_HUD или LC_PAL (в сумму не входит).
+    enum {LC_IDLE,LC_YIELD,LC_AHEAD,LC_PRE,LC_PREP,LC_SWAP,LC_CMD,LC_HUD,LC_PAL,LC_DL,LC_PRED,LC_BANK,LC_PF,LC_LOG,LC_REST,LC_RG,LC_COUNT};
+    struct LongCycle {uint32_t part[LC_COUNT],total;unsigned lost;};
+    LongCycle lc{},lw_worst[3]{};
+    uint32_t lc_began=ms_cycles(),fp_before[8];unsigned lc_lost=lost_all();
+    uint64_t lw_sum[2][LC_COUNT]{};unsigned lw_n[2]{},lw_hist[2][5]{};
+    unsigned lw_base[4]{lost_over.load(),lost_nopub.load(),lost_drop.load(),lost_repl.load()};
+    auto lc_end=[&](){
+        lc.total=ms_cycles()-lc_began;lc_began+=lc.total;
+        uint32_t known=0;for(unsigned i=0;i<LC_REST;++i)known+=lc.part[i];
+        lc.part[LC_REST]=lc.total>known?lc.total-known:0;
+        const unsigned all=lost_all();lc.lost=all-lc_lost;lc_lost=all;
+        const unsigned k=lc.lost?1:0;++lw_n[k];
+        for(unsigned i=0;i<LC_COUNT;++i)lw_sum[k][i]+=lc.part[i];
+        // Кадр логики 16,9 мс = 4055 тысяч тактов при 240 МГц: <1, <1,5, <2, <3 и от 3 кадров логики.
+        const uint32_t f=4055000;
+        ++lw_hist[k][lc.total<f?0:lc.total<f*3/2?1:lc.total<2*f?2:lc.total<3*f?3:4];
+        unsigned at=3;while(at&&lw_worst[at-1].total<lc.total)--at;
+        if(at<3){for(unsigned j=2;j>at;--j)lw_worst[j]=lw_worst[j-1];lw_worst[at]=lc;}
+        lc=LongCycle{};
+    };
+#define LC_TIME(slot,...) do{const uint32_t lc_t=ms_cycles();__VA_ARGS__;lc.part[slot]+=ms_cycles()-lc_t;}while(0)
+#else
+#define LC_TIME(slot,...) do{__VA_ARGS__;}while(0)
+#endif
     while(ms_running.load()) {
         // Under RAM_G thrash (mission 1 boss) the successor's banks evict the current frame's own:
         // show the newest snapshot and queue nothing ahead until the reloads stop.
@@ -578,7 +636,7 @@ bool ms_game() {
             int order[slot_limit];unsigned count=0;
             for(unsigned i=0;i<slot_count;++i){
                 if(slots[i].state!=2)continue;
-                if(last_chosen&&int32_t(slots[i].serial-last_chosen)<=0){slots[i].state=0;continue;}
+                if(last_chosen&&int32_t(slots[i].serial-last_chosen)<=0){slots[i].state=0;LOST(lost_drop);continue;}
                 unsigned j=count++;
                 while(j&&int32_t(slots[i].serial-slots[order[j-1]].serial)>0){order[j]=order[j-1];--j;}
                 order[j]=int(i);
@@ -595,7 +653,7 @@ bool ms_game() {
                 reading=chosen;last_chosen=slots[chosen].serial;
                 // Older snapshots are never shown now.
                 for(unsigned k=0;k<count;++k)
-                    if(int32_t(slots[order[k]].serial-slots[chosen].serial)<0)slots[order[k]].state=0;
+                    if(int32_t(slots[order[k]].serial-slots[chosen].serial)<0){slots[order[k]].state=0;LOST(lost_drop);}
             }
             // Queue the banks of the waiting snapshot closest to its turn that has not had its lookahead.
             if(depth)for(unsigned k=0;k<count;++k){
@@ -610,15 +668,25 @@ bool ms_game() {
             const uint32_t ahead_began=ms_cycles();
             const bool queued=ms_object_lookahead(*slots[next].scene);
             lookahead_cyc+=ms_cycles()-ahead_began;
+#ifdef MS_PREP_PROF
+            lc.part[LC_AHEAD]+=ms_cycles()-ahead_began;
+#endif
             ms_core->mutex_lock(plan_mutex);if(slots[next].state==4){slots[next].state=2;slots[next].ahead=queued;}ms_core->mutex_unlock(plan_mutex);
         }
         if(chosen<0){
             const uint32_t slept=ms_core->millis();
-            ms_core->signal_wait(plan_ready,5);
+            LC_TIME(LC_IDLE,ms_core->signal_wait(plan_ready,5));
             last_sleep=ms_core->millis();idle_ms+=last_sleep-slept;
         }else{
             uint32_t render_began=ms_core->millis(),cycles_began=ms_cycles(),wait_began=ms_gpu_wait_cycles();
+#ifdef MS_PREP_PROF
+            const uint32_t lc_frame=ms_cycles();for(unsigned i=0;i<8;++i)fp_before[i]=ms_frame_prof[i];
+#endif
             if(!ms_gpu_frame(*slots[chosen].scene,retry))break;
+#ifdef MS_PREP_PROF
+            {uint32_t parts=0;for(unsigned i=0;i<7;++i){const uint32_t v=ms_frame_prof[i]-fp_before[i];lc.part[LC_PREP+i]+=v;parts+=v;}
+             lc.part[LC_PRE]+=ms_cycles()-lc_frame-parts;lc.part[LC_RG]+=ms_frame_prof[7]-fp_before[7];}
+#endif
             first_consumed.store(true,std::memory_order_release);
             const bool presented=ms_gpu_presented();
             if(ms_gpu_pending()){
@@ -626,6 +694,9 @@ bool ms_game() {
             }else{
                 snapshot_done();
                 if(!presented)++capacity_skips;
+#ifdef MS_PREP_PROF
+                lc_end();
+#endif
             }
             if(presented){
                 render_cpu+=(ms_cycles()-cycles_began)-(ms_gpu_wait_cycles()-wait_began);
@@ -645,6 +716,9 @@ bool ms_game() {
         }
         uint32_t now=ms_core->millis();
         if(now-window>=5000) {
+#ifdef MS_PREP_PROF
+            const uint32_t lc_log=ms_cycles();
+#endif
             // Каждые 5 с — одна короткая строка «MS W»: журнал платы хранит ~200 строк, так в нём
             // помещается ~8 минут игры. Полный набор строк — раз в 24 окна (2 минуты).
             const bool verbose=ms_log_verbose.load(std::memory_order_relaxed);
@@ -673,6 +747,29 @@ bool ms_game() {
             // st: background strips loaded / their RAM_G KiB / hint calls for strips just off screen.
             {unsigned sl,skb,sh;ms_object_strip_stats(sl,skb,sh);
              ms_core->log("MS Z dma%u sp%u fill%u st%u/%uK/%u",io.z_dma-io_previous.z_dma,io.z_space-io_previous.z_space,io.z_fill-io_previous.z_fill,sl,skb,sh);}
+            // USB drive (MSLUG.DAT copy, optional): b/r — banks and raw slices of the USB loader, z/g — their zlib and
+            // RAM_G KiB, rd — ms reading them, lk — ms waiting for the command FIFO lock, bl — ms of BL616 inflating;
+            // all — every USB read of the window (graphics, sound, PROM): reads/KiB/ms, max — the longest read in ms.
+            // RAM_G: loaded banks evicted in the window by a captured prefetch (cap), a frame's demand (dem), no free
+            // descriptor (slot); banks loaded now and their KiB of the pool; re — loads of banks evicted <10 s before,
+            // hot — loaded banks kept as the repeating working set (MS_DMA_HEAT).
+            {unsigned ev[8];ms_object_evictions(ev);
+             ms_core->log("MS EV cap%u dem%u slot%u live%u %uK/%uK re%u hot%u",ev[0],ev[1],ev[2],ev[3],ev[4]/2,ev[5]/2,ev[6],ev[7]);}
+#if MS_RAMG_COMPOSITION
+            // KiB of RAM_G: normal / until used / transition / scene retention; ahead not drawn; shown <5 s; unseen >20 s; loading.
+            // ovl — KiB of banks overlapping another loaded bank (pairs); KiB in 16 KiB / 32 KiB / other entries.
+            {unsigned c[13];ms_object_composition(c);
+             ms_core->log("MS EC n%u u%u t%u s%u ahead%u seen%u old%u q%u ovl%u/%u sz%u/%u/%u",c[0]/2,c[1]/2,c[2]/2,c[3]/2,c[4]/2,
+                          c[5]/2,c[6]/2,c[7]/2,c[8]/2,c[9],c[10]/2,c[11]/2,c[12]/2);}
+#endif
+            // Level prefetch plan: q — banks it queued in the window, full — times it met a full RAM_G queue.
+            if(ms_object_level_plan()){unsigned q,full;ms_object_level_window(q,full);ms_core->log("MS LV q%u full%u",q,full);}
+            {static MsUsbStats usb_previous{};unsigned u[7];ms_object_usb_window(u);const auto us=ms_usb_stats();
+             if(ms_usb_active()||us.reads!=usb_previous.reads)
+                 ms_core->log("MS U b%u r%u z%uK g%uK rd%u lk%u bl%u all %u/%uK/%u max%u%s",u[0],u[1],u[2]/1024,u[3]/1024,u[4],u[5],u[6],
+                              us.reads-usb_previous.reads,(us.bytes-usb_previous.bytes)/1024,us.ms-usb_previous.ms,us.longest_ms,
+                              ms_usb_active()?"":" off");
+             usb_previous=us;}
 #ifdef MS_PREP_PROF
             {const unsigned shown=rendered?rendered:1,real=ms_prep_prof[5]?ms_prep_prof[5]:1;
              ms_core->log("MS PREP Kcyc/shown sprites=%u ahead=%u cull=%u build=%u hud=%u; calls real=%u ahead=%u built=%u spans=%u/%u sprites=%u",
@@ -683,7 +780,41 @@ bool ms_game() {
                  ms_prep_prof[20]/shown/1000,ms_prep_prof[21]/shown,ms_prep_prof[18]/shown/1000,ms_prep_prof[17]/shown,ms_prep_prof[19]/shown);
              ms_core->log("MS PREP3 limitedPrepares=%u sprites=%u rowsKcyc=%u runsKcyc=%u skippedAhead=%u lineLoop=%u fast=%u cached=%u",
                  ms_prep_prof[28],ms_prep_prof[29],ms_prep_prof[26]/shown/1000,ms_prep_prof[27]/shown/1000,ms_prep_prof[30],ms_prep_prof[23],ms_prep_prof[24],ms_prep_prof[25]);
+             // Вывод кадра по частям в каждом окне (обычная сборка пишет MS PIPE раз в 24 окна).
+             ms_core->log("MS PIPE2 prep=%u hud=%u pal=%u pred=%u swap=%u sub=%u palW=%u fence=%u dlW=%u",ph[6]/rn/1000,ph[7]/rn/1000,
+                 ph[2]/rn/1000,ph[3]/rn/1000,ph[0]/rn/1000,ph[4]/rn/1000,ms_prep_prof[11]/shown/1000,ms_prep_prof[16]/shown/1000,ms_prep_prof[31]/shown/1000);
+             // Банки из кэша прошлых кадров (без source()) и их общая отметка touch().
+             ms_core->log("MS PREP4 knownHits=%u/shown touches=%u reruns=%u touchKcyc=%u joinable=%u+%u/real joined=%u/real",
+                 ms_prep_prof[32]/shown,ms_prep_prof[33],ms_prep_prof[34],ms_prep_prof[35]/shown/1000,
+                 ms_prep_prof[36]/real,ms_prep_prof[37]/real,ms_prep_prof[38]/real);
              for(auto& v:ms_prep_prof)v=0;}
+            {   // Долгие кадры: потери снимков за окно, циклы по длине (без потери/с потерей) в кадрах логики,
+                // средние тысячи тактов по частям цикла и три самых долгих цикла окна.
+                const unsigned base[4]{lost_over.load(),lost_nopub.load(),lost_drop.load(),lost_repl.load()};
+                ms_core->log("MS LONG lost over=%u nopub=%u drop=%u repl=%u; ok/loss <1f=%u/%u <1.5f=%u/%u <2f=%u/%u <3f=%u/%u >=3f=%u/%u lmax=%u",
+                    base[0]-lw_base[0],base[1]-lw_base[1],base[2]-lw_base[2],base[3]-lw_base[3],
+                    lw_hist[0][0],lw_hist[1][0],lw_hist[0][1],lw_hist[1][1],lw_hist[0][2],lw_hist[1][2],lw_hist[0][3],lw_hist[1][3],lw_hist[0][4],lw_hist[1][4],logic_max);
+                // Kcyc: средние по циклам без потери (ok) и с потерей (loss), затем три самых долгих цикла (w).
+                auto record=[&](const char* tag,unsigned n,unsigned lost,const unsigned* a){
+                    ms_core->log("MS LONG %s n=%u lost=%u tot=%u idle=%u yld=%u la=%u pre=%u prep=%u swap=%u cmd=%u",
+                        tag,n,lost,a[LC_COUNT],a[0],a[1],a[2],a[3],a[4],a[5],a[6]);
+                    ms_core->log("MS LONG %s2 hud=%u rg=%u pal=%u dl=%u pred=%u bank=%u pf=%u log=%u rest=%u",
+                        tag,a[7],a[LC_RG],a[8],a[9],a[10],a[11],a[12],a[13],a[14]);
+                };
+                for(unsigned k=0;k<2;++k){
+                    const unsigned n=lw_n[k]?lw_n[k]:1;unsigned a[LC_COUNT+1];uint64_t total=0;
+                    for(unsigned i=0;i<LC_COUNT;++i){a[i]=unsigned(lw_sum[k][i]/n/1000);if(i<=LC_REST)total+=lw_sum[k][i];}
+                    a[LC_COUNT]=unsigned(total/n/1000);
+                    record(k?"loss":"ok",lw_n[k],0,a);
+                }
+                for(const auto& w:lw_worst)if(w.total){unsigned a[LC_COUNT+1];
+                    for(unsigned i=0;i<LC_COUNT;++i)a[i]=unsigned(w.part[i]/1000);
+                    a[LC_COUNT]=unsigned(w.total/1000);
+                    record("w",1,w.lost,a);}
+                for(unsigned i=0;i<4;++i)lw_base[i]=base[i];
+                for(auto& row:lw_sum)for(auto& v:row)v=0;
+                for(auto& row:lw_hist)for(auto& v:row)v=0;
+                lw_n[0]=lw_n[1]=0;for(auto& w:lw_worst)w=LongCycle{};}
 #endif
             if(verbose){
             ms_core->log("MS TICK Kcyc delay1=%u wait1=%u wait5=%u wait10=%u total=%u ms=%u",tick[0],tick[1],tick[2],tick[3],tick[4],tick[5]);
@@ -736,6 +867,9 @@ bool ms_game() {
             // выключается каждые 6 окон (30 с); режим окна — поле d строки MS W.
             delay=MS_DISPLAY_DELAY>1&&(wnd/6)%2?MS_DISPLAY_DELAY-1:MS_DISPLAY_DELAY;
             lookahead_cyc=0;idle_ms=0;thrash_frames=0;
+#ifdef MS_PREP_PROF
+            lc.part[LC_LOG]+=ms_cycles()-lc_log;
+#endif
             window=now;rendered=0;logic_start=frames;upload_bytes=copy_bytes=texture_hits=0;
             tx_start=tx;calls_start=calls;objects=0;render_cpu=0;render_sum=render_max=draw_sum=miss_sum=palette_sum=words_max=0;program_sum=universal_sum=hud_sum=0;
             pending_attempts=capacity_skips=max_output_gap=ready_replacements=0;
@@ -745,15 +879,16 @@ bool ms_game() {
             // While a frame is held for its banks, the newest snapshot queues its own banks (lookahead).
             if(first_presented.load()&&now-last_prefetch>=16&&!thrash){
                 last_prefetch=now;
-                if(prefetch_snapshot()){++ready_replacements;continue;}
+                bool replaced=false;LC_TIME(LC_PF,replaced=prefetch_snapshot());
+                if(replaced){++ready_replacements;continue;}
             }
             const uint32_t slept=ms_core->millis();
-            ms_core->signal_wait(plan_ready,5);   // будит и пришедший банк (ms_render_wake)
+            LC_TIME(LC_BANK,ms_core->signal_wait(plan_ready,5));   // будит и пришедший банк (ms_render_wake)
             idle_ms+=ms_core->millis()-slept;
         }
         // Рендер обычно ждёт снимок (и тогда спит); если он сам не успевает,
         // уступаем ядро IDLE1 не чаще раза в 50 мс, а не 1 мс на каждый кадр.
-        if(ms_core->millis()-last_sleep>=50){const uint32_t slept=ms_core->millis();ms_core->delay(1);last_sleep=ms_core->millis();idle_ms+=last_sleep-slept;}
+        if(ms_core->millis()-last_sleep>=50){const uint32_t slept=ms_core->millis();LC_TIME(LC_YIELD,ms_core->delay(1));last_sleep=ms_core->millis();idle_ms+=last_sleep-slept;}
     }
     ms_running.store(false);ms_core->pcm_pause(1);ms_core->pcm_flush();ms_file.cancel();
     ms_logic_join();

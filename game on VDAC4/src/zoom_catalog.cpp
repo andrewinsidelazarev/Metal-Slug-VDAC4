@@ -15,8 +15,9 @@ uint32_t word(const uint8_t* p) {
     return half(p) | uint32_t(half(p + 2)) << 16;
 }
 
+// Ключи сравниваются по первым 64 битам: столько их хранит ZoomColumnCatalog::Entry (k28).
 int compare(const uint32_t* a, const uint32_t* b) {
-    for (unsigned i = 0; i < 4; ++i) {
+    for (unsigned i = 0; i < 2; ++i) {
         if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
     }
     return 0;
@@ -84,8 +85,8 @@ bool ZoomColumnCatalog::start(AssetReader reader, VideoIo io, uint32_t file, uns
     if ((!tail_index && std::memcmp(header, "MSZCOL01", 8)) || count > blocks * chunk ||
         data_at < bank_bytes || data_at % bank_bytes || data_at > bytes ||
         (tail_index ? (index_at <= data_at || index_at % bank_bytes || index_at > bytes ||
-                       count > (bytes - index_at) / sizeof(Entry)) :
-                      (word(header + 24) || count > (data_at - sizeof header) / sizeof(Entry))) ||
+                       count > (bytes - index_at) / row_bytes) :
+                      (word(header + 24) || count > (data_at - sizeof header) / row_bytes)) ||
         word(header + 16) != bytes || word(header + 20) != bank_bytes ||
         word(header + 28))
         return fail("ZCOL HEADER FORMAT");
@@ -94,36 +95,41 @@ bool ZoomColumnCatalog::start(AssetReader reader, VideoIo io, uint32_t file, uns
     base_ = file;
     data_at_ = data_at;
     length_ = bytes;
-    for (unsigned first = 0; first < count; first += chunk) {
+    // Строки DAT (24 байта) читаются кусками по chunk во временный буфер и сжимаются в Entry (12 байт).
+    auto* rows_buffer = static_cast<uint8_t*>(io_.allocate(io_.context, chunk * row_bytes));
+    if (!rows_buffer) return fail("ZCOL INDEX MEMORY");
+    const char* problem = nullptr;
+    for (unsigned first = 0; first < count && !problem; first += chunk) {
         const unsigned remain = count - first;
         const unsigned rows = remain < chunk ? remain : chunk;
-        const unsigned size = rows * sizeof(Entry);
-        auto* block = static_cast<uint8_t*>(io_.allocate(io_.context, size));
-        if (!block) return fail("ZCOL INDEX MEMORY");
-        entries_[first / chunk] = reinterpret_cast<Entry*>(block);
-        if (!reader.read_at(reader.context, file + index_at + first * sizeof(Entry), block, size))
-            return fail("ZCOL INDEX READ");
-
+        auto* block = static_cast<Entry*>(io_.allocate(io_.context, rows * sizeof(Entry)));
+        if (!block) { problem = "ZCOL INDEX MEMORY"; break; }
+        entries_[first / chunk] = block;
+        if (!reader.read_at(reader.context, file + index_at + first * row_bytes, rows_buffer, rows * row_bytes)) {
+            problem = "ZCOL INDEX READ"; break;
+        }
         for (unsigned n = 0; n < rows; ++n) {
-            auto* row = block + n * sizeof(Entry);
+            const auto* row = rows_buffer + n * row_bytes;
+            const uint32_t offset = word(row + 16);
+            const unsigned bytes = half(row + 20), flags = half(row + 22);
             const Entry value{
-                {word(row), word(row + 4), word(row + 8), word(row + 12)},
-                word(row + 16), half(row + 20), half(row + 22),
+                {word(row), word(row + 4)},
+                (offset / 512u) | uint32_t(bytes / 16u) << 20 | uint32_t(flags) << 30,
             };
             if ((first + n && compare(entry(first + n - 1).key, value.key) >= 0) ||
-                !value.bytes || value.bytes > max_entry_bytes || value.bytes % 16 ||
-                value.flags > transparent)
-                return fail("ZCOL INDEX FORMAT");
-            if (value.flags == transparent) {
-                if (value.offset) return fail("ZCOL TRANSPARENT OFFSET");
+                !bytes || bytes > max_entry_bytes || bytes % 16 ||
+                flags > transparent || offset % 512 || offset / 512u > 0xfffffu) { problem = "ZCOL INDEX FORMAT"; break; }
+            if (flags == transparent) {
+                if (offset) { problem = "ZCOL TRANSPARENT OFFSET"; break; }
             } else {
                 ObjectAssets::Range bank{};
-                if ((tail_index && value.offset >= index_at) || !range(value, bank))
-                    return fail("ZCOL BITMAP RANGE");
+                if ((tail_index && offset >= index_at) || !range(value, bank)) { problem = "ZCOL BITMAP RANGE"; break; }
             }
-            ::new (row) Entry(value);
+            block[n] = value;
         }
     }
+    io_.deallocate(io_.context, rows_buffer);
+    if (problem) return fail(problem);
     count_ = count;
     build_key_ranges(key_ranges_,count,[this](unsigned i){return entry(i).key[0];});
     load_opacity(reader);
@@ -136,8 +142,8 @@ void ZoomColumnCatalog::load_opacity(AssetReader reader) {
     // standard ZCOL index and its existing opaque bounds usable.
     uint32_t last_bitmap_bank=data_at_;
     for(unsigned i=0;i<count_;++i){const auto& tile=entry(i);
-        if(tile.flags==transparent)continue;
-        const uint32_t end=(tile.offset&~(bank_bytes-1))+bank_bytes;
+        if(tile.flags()==transparent)continue;
+        const uint32_t end=(tile.offset()&~(bank_bytes-1))+bank_bytes;
         if(end>last_bitmap_bank)last_bitmap_bank=end;
     }
     // The normal catalogue ends with the last occupied bank. Never read
@@ -209,7 +215,7 @@ bool ZoomColumnCatalog::bank_file(uint32_t section_offset, uint32_t& file) const
         return false;
     for (unsigned i = 0; i < count_; ++i) {
         const auto& value = entry(i);
-        if (value.flags == transparent || value.offset / bank_bytes != section_offset / bank_bytes)
+        if (value.flags() == transparent || value.offset() / bank_bytes != section_offset / bank_bytes)
             continue;
         file = base_ + section_offset;
         return true;
@@ -218,13 +224,14 @@ bool ZoomColumnCatalog::bank_file(uint32_t section_offset, uint32_t& file) const
 }
 
 bool ZoomColumnCatalog::range(const Entry& value, ObjectAssets::Range& out) const {
-    if (!length_ || value.flags > opaque || value.offset < data_at_ ||
-        value.offset >= length_ || value.offset % 512 ||
-        !value.bytes || value.bytes > max_entry_bytes || value.bytes % 16)
+    const uint32_t offset = value.offset();
+    const unsigned bytes = value.bytes();
+    if (!length_ || value.flags() > opaque || offset < data_at_ ||
+        offset >= length_ || !bytes || bytes > max_entry_bytes)
         return false;
-    const unsigned within = value.offset % bank_bytes;
-    if (value.bytes > bank_bytes - within) return false;
-    out = {base_ + value.offset - within, bank_bytes, within};
+    const unsigned within = offset % bank_bytes;
+    if (bytes > bank_bytes - within) return false;
+    out = {base_ + offset - within, bank_bytes, within};
     return true;
 }
 

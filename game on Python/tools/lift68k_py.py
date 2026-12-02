@@ -1199,6 +1199,14 @@ class Emitter:
                 o = {'and': '&', 'or': '|', 'eor': '^'}[base]
                 out.append(f"_r = {d} {o} {s}")
                 self.logic_flags(need, '_r', sz, out)
+            elif base == 'add' and sz == 4:
+                # 32 бита: перенос — результат меньше слагаемого (без чисел шире 32 бит)
+                out.append(f"_r = ({d} + {s}) & 0xFFFFFFFF")
+                if need & (X | C):
+                    out.append(f"C = _r < {d}" + ("; X = C" if need & X else ""))
+                if need & V:
+                    out.append(f"V = (({s} ^ _r) & ({d} ^ _r)) >> {BITS[sz] - 1} & 1")
+                self.nz(need, '_r', sz, out)
             elif base == 'add':
                 out.append(f"_r = {d} + {s}")
                 if need & (X | C):
@@ -1350,6 +1358,8 @@ class Emitter:
                     fast = f"({d} << {k}) & {MASKX[sz]}"
                 elif op == 'lsr':
                     fast = f"{d} >> {k}"
+                elif op == 'asr' and sz == 4:
+                    fast = f"asr32({d}, {k})"       # знаковый сдвиг 32-битного числа
                 elif op == 'asr':
                     fast = f"(({d} ^ {SBX[sz]}) - {SBX[sz]} >> {k}) & {MASKX[sz]}"
                 elif op == 'rol':
@@ -2399,6 +2409,11 @@ def idle(pc):
     return pc
 
 
+def asr32(d, k):
+    """Арифметический сдвиг вправо 32-битного числа."""
+    return ((d ^ 0x80000000) - 0x80000000 >> k) & 0xFFFFFFFF
+
+
 def watchdog(pc):
     HW.watchdog(pc)
     return idle(pc)
@@ -2551,9 +2566,9 @@ def abcd(s, d, x, z):
 def sbcd(s, d, x, z):
     res = (d & 0x0F) - (s & 0x0F) - x
     v = ~res
-    if res & 0xFFFFFFFF > 9: res -= 6
+    if (res & 0xFFFFFFFF) > 9: res -= 6
     res += (d & 0xF0) - (s & 0xF0)
-    c = 1 if res & 0xFFFFFFFF > 0x99 else 0
+    c = 1 if (res & 0xFFFFFFFF) > 0x99 else 0
     if c: res += 0xA0
     res &= 0xFF
     v = (v & res) >> 7 & 1
@@ -2816,8 +2831,10 @@ def main():
     prog.liveness()
     clean = prog.classify_stack()
     print(f"обычные подпрограммы (без адреса возврата в памяти): {len(clean)} из {len(prog.regions)}")
-    unw = ROOT / 'build/lift/unwind.txt'
-    rl = prog.reg_analysis({int(x, 16) for x in unw.read_text().split()} if unw.exists() else ())
+    unwind=set()
+    for unw in (ROOT/'tools/lift_unwind.txt',ROOT/'build/lift/unwind.txt'):
+        if unw.exists():unwind.update(int(x,16) for x in unw.read_text().split())
+    rl = prog.reg_analysis(unwind)
     print(f"регистры в параметрах и локальных переменных: {len(rl)} функций")
     auto = detect_idle(prog)
     (a.out.parent / 'idle_auto.txt').write_text(''.join(f"{h:06X}\n" for h in sorted(auto)))

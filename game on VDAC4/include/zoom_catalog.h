@@ -8,13 +8,20 @@ namespace mslug {
 // the bitmap data is addressed as regular DAT banks for DMA to RAM_G.
 class ZoomColumnCatalog {
 public:
+    // В памяти — первые 64 бита ключа MD5 (k28) и одно слово: смещение/512 (биты 0-19), байты/16 (20-29),
+    // флаги (30-31). Смещения в секции кратны сектору, размеры кратны 16 и не больше 8192 (k30): 12 байт на
+    // столбец, 10 000 столбцов занимают в PSRAM меньше, чем прежние 8192 по 16 байт.
+    // В DAT строка по-прежнему 24 байта (полный ключ); совпадение двух ключей по 64 битам строка формата
+    // не пропускает (ключи строго возрастают).
     struct Entry {
-        uint32_t key[4];
-        uint32_t offset;
-        uint16_t bytes;
-        uint16_t flags;
+        uint32_t key[2];
+        uint32_t packed;
+        uint32_t offset() const { return (packed & 0xfffffu) * 512u; }
+        unsigned bytes() const { return (packed >> 20 & 1023u) * 16u; }
+        unsigned flags() const { return packed >> 30; }
     };
-    static_assert(sizeof(Entry) == 24, "ZCOL directory row");
+    static_assert(sizeof(Entry) == 12, "ZCOL index entry in memory");
+    static constexpr unsigned row_bytes = 24;   // строка индекса в DAT
     static constexpr unsigned opaque = 1;
     static constexpr unsigned transparent = 2;
 
@@ -38,7 +45,7 @@ public:
     const char* error() const { return error_; }
 
 private:
-    static constexpr unsigned chunk = 256, blocks = 32;
+    static constexpr unsigned chunk = 256, blocks = 48;   // до 12288 столбцов; память — по числу строк в DAT
     static constexpr unsigned bank_bytes = 32768, max_entry_bytes = 8192;
     Entry* entries_[blocks]{};
     uint16_t key_ranges_[257]{};

@@ -11,9 +11,31 @@
 #include "ft_upload_cache.h"
 #include "hq_color.h"
 #include "core_pmu.h"
+#include "level_plan_data.h"
 #include <cstring>
 #include <cstdio>
 #include <new>
+// Сборка для эмулятора (MS_PREP_PROF): такты вывода кадра по частям в ms_prep_prof (src/object_video.cpp):
+// 11 — палитры в RAM_G, 16 — ожидание очереди BL616 (fence), 31 — запись списка в RAM_DL.
+#ifdef MS_PREP_PROF
+extern uint32_t ms_prep_prof[40];
+#define GPU_MARK(name) const uint32_t name=ms_cycles()
+#define GPU_ADD(slot,since) (ms_prep_prof[slot]+=ms_cycles()-(since))
+// Долгие кадры (game.cpp, MS LONG): такты частей ms_object_frame нарастающим итогом, без сброса:
+// 0 подготовка, 1 ожидание прошлой смены списка, 2 очередь команд, 3 HUD, 4 палитры и fence, 5 список и смена, 6 прогноз;
+// 7 — ожидание замка RAM_G (входит в 3 или 4: его держит обмен E6 загрузчика).
+uint32_t ms_frame_prof[8];
+#define FRAME_ADD(slot,cycles) (ms_frame_prof[slot]+=(cycles))
+#else
+#define FRAME_ADD(slot,cycles) ((void)0)
+#define GPU_MARK(name)
+#define GPU_ADD(slot,since) ((void)0)
+#endif
+// Сборка для эмулятора (idf.py -D MS_VIDEO_VERIFY=1): каждый кадр эталон k21j (verify/object_video_ref.*)
+// строит список по тому же снимку, и новый ObjectVideo должен дать его слово в слово.
+#ifdef MS_VIDEO_VERIFY
+#include "object_video_ref.h"
+#endif
 namespace {
 using namespace mslug;
 constexpr uint32_t palette_bytes=65536,palette_at=0x300000-3*palette_bytes;
@@ -130,6 +152,21 @@ struct State {
         if(hq_palettes)ms_core->free(hq_palettes);
     }
     ObjectAssets assets;ObjectDma dma;ObjectHud hud;ObjectVideo video;FtCommands commands;FtUploadCache palette_shadow;
+#ifdef MS_VIDEO_VERIFY
+    ObjectVideoRef ref_video;   // эталон k21j: тот же кадр, список сверяется слово в слово (только эмулятор)
+    unsigned verify_compared=0,verify_skipped=0,verify_logged=0,verify_pictures=0;
+    unsigned verify_prog=0;
+    // Сверка сжатых спрайтов (verify_zoom): копия сцены, своя пара списков, счётчики.
+    ObjectScene zoom_scene;ObjectVideo zoom_video;ObjectVideoRef zoom_ref;
+    unsigned zoom_calls=0,zoom_notready=0,zoom_compared=0,zoom_skipped=0,zoom_prog=0,zoom_spans=0,zoom_ref_spans=0,zoom_words=0,zoom_legacy_words=0;
+    // Прямоугольники обоих перед cull() и полоса картинки по 16 строк: хеш слоёв каждого пикселя.
+    mslug::VerifySpan verify_new[mslug::ObjectVideo::max_spans],verify_ref[mslug::ObjectVideo::max_spans];
+    uint32_t band_new[16*320],band_ref[16*320];
+    // Сжатая запись списка и прежняя запись тех же прямоугольников (сверка вызовов рисования).
+    uint32_t dl_legacy[3072];
+    unsigned verify_compact=0,verify_saved=0,verify_legacy_words=0,verify_legacy_list=0;
+    uint32_t draws_compact[2048],draws_legacy[2048];   // хеш каждого вызова рисования (decode_draws)
+#endif
     ZoomColumnCatalog columns;
     const ZoomColumnCatalog* active_columns=nullptr;
     bool reported_columns=false;
@@ -152,6 +189,8 @@ struct State {
     bool previous_hint_captured=false;
     uint32_t last_hint_ms=0,last_prediction_ms=0;
     uint32_t last_capacity_log_ms=0;
+    // The largest built list of the last 5 s and its words by kind (MS DLMAX).
+    unsigned dl_max_words=0,dl_max_spans=0,dl_max_mix[10]{},dl_max_prog=0,dl_max_points=0;uint32_t dl_max_log_ms=0;
     unsigned parked_transitions=0;
     // Список кадра построен, а его банки ещё грузятся: кадр выводится без повторной подготовки, как
     // только они придут (адрес банка в RAM_G известен с момента заявки).
@@ -238,7 +277,8 @@ bool read_asset(void*,uint32_t at,uint8_t* data,unsigned bytes){return ms_file.r
 void* allocate(void*,unsigned bytes){return ms_alloc(bytes);}
 void release(void*,void* p){ms_core->free(p);}
 void lock(void*){ms_core->mutex_lock(state->mutex);}void unlock(void*){ms_core->mutex_unlock(state->mutex);}
-void wake(void*){ms_assets.wake();}
+void usb_wake();
+void wake(void*){ms_assets.wake();usb_wake();}
 bool warm(void*,uint32_t file){
     if(ms_file.warm_graphics(file))return true;
     if(ms_running.load())ms_core->log("MS WARM FAIL page=%08X st=%u",file,ms_file.graphics_status());
@@ -365,6 +405,242 @@ bool check_copy(uint32_t file,uint32_t at,unsigned bytes){
         ms_error("RAM_G SPI QUEUE OVERFLOW");return false;
     }return true;
 }
+// ---- USB loader ----
+// MSLUG.DAT on the ESP's USB drive (usb_dat.cpp) gives a second graphics loader next to the Evo E6 one of the
+// asset worker. Two tasks make a pipeline: the reader takes a bank from ObjectDma and reads its zlib stream from
+// the drive (data_read of whole 512-byte sectors: a partial last sector costs FatFs one more USB command); the
+// writer feeds it to BL616 exactly as the Z80 does for E6 — CMD_INFLATE, the stream, CMD_GETPTR to check where
+// the output ended — under the same command FIFO and RAM_G locks. While BL616 inflates one bank the reader
+// already reads the next. The first version inflated on the ESP (em_inflate) and wrote 32 KiB over LINK: on the
+// board ~4 ms + ~10 ms of CPU1 per bank (592b309e), taken from the render; now the ESP copies only the ~5 KB
+// of zlib bytes into RAM_CMD.
+struct UsbLoader {
+    static constexpr unsigned slots=ObjectDma::usb_limit;
+    enum Mode : uint8_t {raw_slice,packed,refused};
+    struct Slot {ObjectDma::UsbJob job;PackedBank bank{};Mode mode=raw_slice;bool read=false;uint8_t* input=nullptr;};
+    Slot slot[slots];
+    // 0 free, 1 being read, 2 ready for the writer, 3 being written. Only the reader takes a free slot, only the
+    // writer frees one. Atomics, not a mutex: the firmware gives an app 16 mutexes and signals in all
+    // (ModuleApp::kMaxSync) and Metal Slug already uses 15, so the loader has one signal, the reader's.
+    std::atomic<uint8_t> state[slots]{};
+    void* reader_signal=nullptr;
+    unsigned input_bytes=0;
+    std::atomic<bool> running{false};std::atomic<unsigned> live{0};
+    // Per window (exchanged by ms_object_usb_window): banks (zlib streams), raw slices, zlib bytes, RAM_G bytes,
+    // ms reading them, ms waiting for the command FIFO lock, ms of BL616 inflating (sending to fence).
+    std::atomic<unsigned> banks{0},raw{0},wire{0},ramg{0},read_ms{0},inflate_kcyc{0},write_ms{0};
+    char bench[136]{};
+};
+UsbLoader usb_loader;
+void usb_wake(){if(usb_loader.reader_signal)ms_core->signal_give(usb_loader.reader_signal);}
+// RAM_G over LINK in 4 KiB pieces under the RAM_G lock: BL616 (E6 of the Evo loader, the render's memory
+// commands) does not write RAM_G meanwhile, and the render waits at most one piece.
+bool usb_write(uint32_t at,const uint8_t* data,unsigned bytes){
+    for(unsigned k=0;k<bytes;){
+        const unsigned n=bytes-k>4096?4096:bytes-k;
+        ms_core->mutex_lock(state->ramg_mutex);
+        const bool ok=ms_core->ft_write(at+k,reinterpret_cast<const uint32_t*>(data+k),n/4)==ZM_OK;
+        ms_core->mutex_unlock(state->ramg_mutex);
+        if(!ok){ms_error("FT812 WRITE");return false;}
+        k+=n;
+    }
+    return true;
+}
+constexpr unsigned usb_stack_bytes=8192;
+// Stack use of the reader on the board (data_read runs the firmware's VFS/FatFs/USB code on it): the free part
+// below its entry frame is painted at start; after 256 transfers the deepest overwritten word is logged once.
+// 1 KiB at the top (frames above ours) and 1 KiB at the bottom stay unpainted. Board 592b309e: ~1.3 KiB.
+struct StackProbe {
+    uint32_t* low=nullptr;uint32_t* high=nullptr;
+    static constexpr uint32_t mark=0xA5C3A5C3u;
+    // sp: the task's stack pointer (register a1) in its entry function, near the top of the stack.
+    void paint(uintptr_t sp){
+        const uintptr_t top=sp&~uintptr_t(3);
+        high=reinterpret_cast<uint32_t*>(top-1024);low=reinterpret_cast<uint32_t*>(top-usb_stack_bytes+1024);
+        for(volatile uint32_t* p=low;p<high;++p)*p=mark;
+    }
+    // Bytes used below the painted top (the deepest overwritten word), at least.
+    unsigned used()const{const volatile uint32_t* p=low;while(p<high&&*p==mark)++p;return unsigned(high-p)*4+1024;}
+};
+int usb_slot_in(uint8_t wanted,uint8_t next){
+    auto& u=usb_loader;
+    for(unsigned i=0;i<u.slots;++i){
+        uint8_t expected=wanted;
+        if(u.state[i].compare_exchange_strong(expected,next,std::memory_order_acq_rel))return int(i);
+    }
+    return -1;
+}
+void usb_slot_set(unsigned i,uint8_t value){usb_loader.state[i].store(value,std::memory_order_release);}
+void usb_reader(void*){
+    auto& u=usb_loader;
+    uintptr_t sp;asm volatile("mov %0, a1":"=r"(sp));
+    StackProbe probe;probe.paint(sp);
+    unsigned transfers=0;bool reported=false;
+    auto report=[&]{ms_core->log("MS USB stack: about %u of %u bytes used by the reader after %u transfers",probe.used(),usb_stack_bytes,transfers);};
+    while(u.running.load(std::memory_order_acquire)&&ms_running.load()&&ms_usb_active()){
+        if(!reported&&transfers>=256){reported=true;report();}
+        // The drive also feeds the sound: a short PCM queue first, as on the Evo loader.
+        if(!state->started.load(std::memory_order_acquire)||!ms_audio_graphics_ready()){ms_core->signal_wait(u.reader_signal,2);continue;}
+        const int i=usb_slot_in(0,1);
+        if(i<0){ms_core->signal_wait(u.reader_signal,10);continue;}
+        auto& s=u.slot[i];
+        if(!state->dma.usb_take(ms_audio_prefetch_ready(),state->transition_group>=2,s.job)){
+            usb_slot_set(unsigned(i),0);ms_core->signal_wait(u.reader_signal,10);continue;
+        }
+        s.mode=UsbLoader::raw_slice;s.read=true;
+        if(!s.job.raw&&ms_packed_bank(s.job.file,s.bank)&&s.bank.bytes==s.job.bytes){
+            if(s.bank.stored>u.input_bytes){
+                ms_core->log("MS USB bank %08X: stored %u over the buffer",unsigned(s.job.file),s.bank.stored);
+                s.mode=UsbLoader::refused;
+            }else{
+                s.mode=UsbLoader::packed;
+                const uint32_t began=ms_core->millis();
+                s.read=ms_usb_read(s.bank.packed,s.input,s.bank.stored);
+                u.read_ms.fetch_add(ms_core->millis()-began,std::memory_order_relaxed);
+            }
+        }
+        usb_slot_set(unsigned(i),2);++transfers;
+    }
+    if(!reported)report();
+    u.live.fetch_sub(1,std::memory_order_acq_rel);
+}
+// One zlib stream into RAM_G through BL616, as E6 does it: CMD_INFLATE, the stream, CMD_GETPTR; after the FIFO
+// drains GETPTR's result (the last FIFO word) must be at + bytes. Holds the command FIFO lock and the RAM_G lock
+// (BL616 writes RAM_G; the render's direct RAM_G writes wait) — the order E6 and the render take them.
+// lock_ms: the wait for the FIFO lock.
+bool usb_inflate(const uint8_t* stream,unsigned stream_bytes,uint32_t at,unsigned bytes,uint32_t file,unsigned& lock_ms){
+    auto& st=*state;
+    const uint32_t queued=ms_core->millis();
+    while(st.submitting.load(std::memory_order_acquire)&&ms_running.load())ms_core->delay(1);
+    CommandLock command(st);
+    lock_ms=ms_core->millis()-queued;
+    if(!ms_running.load())return false;
+    ms_core->mutex_lock(st.ramg_mutex);
+    const uint32_t head[]={0xffffff22u,at},tail[]={0xffffff23u,0xdeadbeefu};
+    bool ok=st.commands.words(head,2)&&st.commands.words(reinterpret_cast<const uint32_t*>(stream),stream_bytes/4)&&
+            st.commands.words(tail,2)&&st.commands.fence();
+    uint32_t end=0;
+    if(ok)ok=ms_core->ft_read(0x308000+((st.commands.write_offset()-4)&4095),&end)==ZM_OK&&end==at+bytes;
+    bool recovered=true;
+    if(!ok){
+        mslug::FtCommands::Recovery seen;
+        recovered=st.commands.recover(seen,true);
+        ms_core->log("MS USB INFLATE FAIL bank=%08X zlib=%u ramg=%06X end=%06X cmd=%03X/%03X after=%03X/%03X ok=%u",
+                     unsigned(file),stream_bytes,unsigned(at),unsigned(end),unsigned(seen.failed_read),unsigned(seen.failed_write),
+                     unsigned(seen.read),unsigned(seen.write),unsigned(recovered));
+    }
+    ms_core->mutex_unlock(st.ramg_mutex);
+    command.release();
+    if(!recovered)ms_error("GRAPHICS BANK INFLATE");
+    return ok;
+}
+bool usb_finish(UsbLoader::Slot& s){
+    auto& u=usb_loader;
+    const uint32_t file=s.job.file,at=s.job.ramg;const unsigned bytes=s.job.bytes;
+    if(s.mode==UsbLoader::refused||!s.read)return false;
+    if(s.mode==UsbLoader::packed){
+        const uint32_t began=ms_core->millis();unsigned lock_ms=0;
+        if(!usb_inflate(s.input,s.bank.stream,at,bytes,file,lock_ms))return false;
+        u.inflate_kcyc.fetch_add(lock_ms,std::memory_order_relaxed);
+        u.write_ms.fetch_add(ms_core->millis()-began-lock_ms,std::memory_order_relaxed);
+        u.wire.fetch_add(s.bank.stream,std::memory_order_relaxed);u.banks.fetch_add(1,std::memory_order_relaxed);
+        count_strip(file,bytes);
+    }else{
+        // A raw slice (rare: no zlib stream for it): read it in pieces of the input buffer and write RAM_G here.
+        for(unsigned k=0;k<bytes;){
+            const unsigned n=bytes-k<u.input_bytes?bytes-k:u.input_bytes;
+            const uint32_t read_from=ms_core->millis();
+            if(!ms_usb_read(file+k,s.input,n))return false;
+            const uint32_t write_from=ms_core->millis();
+            u.read_ms.fetch_add(write_from-read_from,std::memory_order_relaxed);
+            if(!usb_write(at+k,s.input,n))return false;
+            u.write_ms.fetch_add(ms_core->millis()-write_from,std::memory_order_relaxed);
+            k+=n;
+        }
+        u.raw.fetch_add(1,std::memory_order_relaxed);
+    }
+    u.ramg.fetch_add(bytes,std::memory_order_relaxed);
+    return check_copy(file,at,bytes);
+}
+void usb_writer(void*){
+    auto& u=usb_loader;
+    for(;;){
+        const int i=usb_slot_in(2,3);
+        if(i<0){
+            // The reader is gone and nothing is left for us.
+            if(u.live.load(std::memory_order_acquire)<2)break;
+            // No signal of its own (see state): look again in 1 ms, ~0.5 % of CPU1 while idle.
+            ms_core->delay(1);continue;
+        }
+        auto& s=u.slot[i];
+        const bool okay=usb_finish(s);
+        state->dma.usb_done(s.job,okay);
+        usb_slot_set(unsigned(i),0);usb_wake();
+        if(okay)ms_render_wake();
+        else{ms_usb_disable("a graphics bank was not loaded");ms_assets.wake();}
+    }
+    u.live.fetch_sub(1,std::memory_order_acq_rel);
+}
+// One-off timing at start (RAM_G from 0x200000 is still unused): 16 banks from the boot list read from the
+// drive (whole sectors) and inflated by BL616 into RAM_G; and 64 KiB read in four 16 KiB reads. Logged at start
+// and again with the full statistics every 24 windows (the board's log ring loses the start).
+void bench_usb(){
+    auto& u=usb_loader;
+    uint8_t* input=u.slot[0].input;
+    unsigned n=0,stored=0,out=0,read_ms=0,inflate_ms=0;
+    for(unsigned i=0;i<ms_boot_bank_count&&n<16;++i){
+        PackedBank b;
+        if(!ms_packed_bank(ms_boot_banks[i],b)||b.stored>u.input_bytes)continue;
+        const uint32_t t0=ms_core->millis();
+        if(!ms_usb_read(b.packed,input,b.stored))return;
+        const uint32_t t1=ms_core->millis();unsigned lock_ms=0;
+        if(!usb_inflate(input,b.stream,0x200000,b.bytes,ms_boot_banks[i],lock_ms)){ms_usb_disable("BL616 refused a stream from the USB copy");return;}
+        inflate_ms+=ms_core->millis()-t1;read_ms+=t1-t0;stored+=b.stored;out+=b.bytes;++n;
+    }
+    if(!n){ms_core->log("MS USB BENCH no boot banks");return;}
+    const uint32_t t0=ms_core->millis(),first=ms_boot_banks[0]&~32767u;
+    bool big=true;
+    for(unsigned k=0;k<4&&big;++k)big=ms_usb_read(first+k*16384,input,16384);
+    const unsigned seq=ms_core->millis()-t0;
+    std::snprintf(u.bench,sizeof u.bench,"MS USB BENCH %u banks %u B read/%u B out: read %u.%u BL616 inflate %u.%u ms/bank; 64K read %u ms%s",
+                  n,stored/n,out/n,read_ms/n,read_ms*10/n%10,inflate_ms/n,inflate_ms*10/n%10,seq,big?"":" FAILED");
+    ms_core->log("%s",u.bench);
+}
+bool usb_start(){
+    auto& u=usb_loader;
+    u.input_bytes=16384;   // a stored stream never crosses a 16 KiB Evo page (PackedBankIndex, StripIndex)
+    bool memory=true;
+    for(auto& s:u.slot)memory=(s.input=static_cast<uint8_t*>(ms_alloc(u.input_bytes)))&&memory;
+    if(!u.reader_signal)u.reader_signal=ms_core->signal_create();
+    auto release=[&u]{for(auto& s:u.slot){if(s.input)ms_core->free(s.input);s.input=nullptr;}};
+    if(!memory){
+        ms_core->log("MS USB loader: no memory for %u x %u bytes, the Evo loader does the graphics",u.slots,u.input_bytes);
+        release();return false;
+    }
+    if(!u.reader_signal){
+        ms_core->log("MS USB loader: no signal left (16 per app), the Evo loader does the graphics");
+        release();return false;
+    }
+    bench_usb();
+    if(!ms_usb_active()){release();return false;}
+    for(auto& st:u.state)st.store(0,std::memory_order_relaxed);
+    u.running.store(true,std::memory_order_release);u.live.store(2,std::memory_order_release);
+    // Both on CPU1, stacks in PSRAM (neither writes the ESP's flash). The reader mostly waits in data_read: above
+    // the render (4), so the next read starts at once. The writer copies the stream into RAM_CMD and waits for
+    // BL616: below the render (2); the locks' priority inheritance lifts it while the render waits for them.
+    if(ms_core->task_start(usb_writer,nullptr,usb_stack_bytes|ZM_TASK_STACK_PSRAM_FIRST,2,1)!=ZM_OK){
+        u.running.store(false);u.live.store(0);release();
+        ms_core->log("MS USB loader task refused, the Evo loader does the graphics");return false;
+    }
+    if(ms_core->task_start(usb_reader,nullptr,usb_stack_bytes|ZM_TASK_STACK_PSRAM_FIRST,4,1)!=ZM_OK){
+        u.running.store(false);u.live.fetch_sub(1);
+        while(u.live.load())ms_core->delay(1);
+        release();
+        ms_core->log("MS USB reader task refused, the Evo loader does the graphics");return false;
+    }
+    ms_core->log("MS USB loader: reader CPU1 prio 4, writer CPU1 prio 2 (BL616 inflate), buffers %u x %u bytes",u.slots,u.input_bytes);
+    return true;
+}
 bool read(void*,uint32_t at,uint32_t* value){return ms_core->ft_read(at,value)==ZM_OK;}
 bool write(void*,uint32_t at,const uint32_t* words,unsigned n){Wait wait;unsigned began=ms_core->millis();
     bool okay=ms_ft_write(at,words,n*4);state->metrics.tx_ms+=ms_core->millis()-began;++state->metrics.calls;return okay;}
@@ -392,6 +668,15 @@ std::atomic<char> trace_step_reason{0};      // почему загрузчик 
 void dma_trace(void*,char kind,unsigned n,bool current,uint32_t began,uint32_t ms){
     ms_core->log("MS LT %c %u %u %u %u",kind,unsigned(began),unsigned(ms),n,current?1u:0u);
 }
+#if MS_LEVEL_RECORD
+// Запись для плана подкачки по уровню: каждая загрузка банка в RAM_G с тактом логики, положением в уровне
+// (ms_level_position) и признаком «нужен готовящемуся кадру» (1) или заранее (0). «MS LD t p ключ c».
+// Вызывается под замком ObjectDma, только из загрузчиков; журнал — строка на банк.
+void record_load(void*,uint32_t file,bool current){
+    ms_core->log("MS LD t=%u p=%08X %X %u",unsigned(ms_frames.load(std::memory_order_relaxed)),
+                 unsigned(ms_level_position.load(std::memory_order_relaxed)),unsigned(file),unsigned(current));
+}
+#endif
 void trace_wait_begin(){
     if(!trace_wait_began.load(std::memory_order_relaxed))trace_wait_began.store(ms_core->millis()+1,std::memory_order_relaxed);
 }
@@ -410,6 +695,233 @@ ObjectReady source(void*,uint32_t file,unsigned bytes,uint32_t* at){
     if(MS_GFX_RECORD){*at=0;return ObjectReady::ready;}
     return state->dma.request(file,bytes,*at);
 }
+// Банки, которые подготовка кадра взяла из своего кэша вместо source(): одна блокировка на все.
+bool touch_banks(void*,const mslug::BankUse* banks,unsigned count){return state->dma.touch(banks,count);}
+#ifdef MS_VIDEO_VERIFY
+// Эталон строит список по тому же снимку после новой подготовки. Его запросы банков и палитр находят
+// то, что уже взял новый код (банк закреплён за кадром, палитра с тем же содержимым — тот же адрес).
+// Кадр, на котором между двумя проходами пришёл банк (разный ObjectReady), не сравнивается.
+// Вызовы рисования списка объектов так, как их считает ядро FT (scripts/ft_render_model.py, ft_rd_walk и
+// ft_rd_exec): строка y — при vy <= 16y < vy + 16h, точки от ceil(vx/16), тексель (A*rel >> 4) + C по x и
+// (E*rely >> 4) + F по y (B = D = 0), вне раскладки (BORDER) — прозрачно. У вызова — рамка видимых точек,
+// адрес, шаг, палитра и хеши (номер столбца/строки экрана, тексель) по столбцам и строкам рамки — всё
+// сворачивается в хеш вызова.
+struct DrawCall {uint32_t base,palette,hx,hy;unsigned stride;int x0,y0,x1,y1;};
+static uint32_t fnv(uint32_t h,uint32_t v){return (h^v)*16777619u;}
+static int sext(uint32_t v,unsigned bits){return int(v<<(32-bits))>>(32-bits);}
+static bool decode_draws(const uint32_t* dl,unsigned n,uint32_t* out,unsigned& count,unsigned capacity){
+    struct Handle {uint32_t source=0;unsigned stride=0,lh=0,w=0,h=0;bool wrap=false;} hs[32];
+    int T[6]={256,0,0,0,256,0};unsigned handle=0,cell=0,prim=0,vfmt=4;uint32_t palette=0;int trx=0,tr_y=0;
+    count=0;
+    for(unsigned i=0;i<n;++i){const uint32_t w=dl[i];
+        if(i==0&&w==mslug::FtCommands::dlstart_code)continue;
+        const unsigned kind=w>>30;
+        if(kind==1||kind==2){
+            if(prim!=1)continue;
+            if(vfmt!=4||T[1]||T[3]||count==capacity)return false;
+            int vx,vy;unsigned vh,vc;
+            if(kind==1){vx=sext(w>>15&0x7fff,15);vy=sext(w&0x7fff,15);vh=handle;vc=cell;}
+            else{vx=int(w>>21&511)*16;vy=int(w>>12&511)*16;vh=w>>7&31;vc=w&127;}
+            vx+=trx;vy+=tr_y;
+            const auto& h=hs[vh];
+            if(h.wrap)return false;   // REPEAT не ждём
+            const int w_px=h.w?int(h.w):2048,h_px=h.h?int(h.h):2048;
+            int first=(vx+15)>>4,last=(vx+w_px*16+15)>>4,top=(vy+15)>>4,end=(vy+h_px*16+15)>>4;
+            first=first<0?0:first;last=last>640?640:last;top=top<0?0:top;end=end>480?480:end;
+            DrawCall d{h.source+vc*h.stride*h.lh,palette,2166136261u,2166136261u,h.stride,-1,-1,-1,-1};
+            for(int x=first;x<last;++x){const int c=(((T[0]*(16*x-vx))>>4)+T[2])>>8;
+                if(c<0||c>=int(h.stride))continue;
+                if(d.x0<0){d.x0=x;}
+                d.x1=x+1;d.hx=(d.hx^uint32_t(x<<16|c))*16777619u;}
+            for(int y=top;y<end;++y){const int r=(((T[4]*(16*y-vy))>>4)+T[5])>>8;
+                if(r<0||r>=int(h.lh))continue;
+                if(d.y0<0){d.y0=y;}
+                d.y1=y+1;d.hy=(d.hy^uint32_t(y<<16|r))*16777619u;}
+            if(d.x0<0||d.y0<0)continue;   // ничего не рисует
+            uint32_t hash=2166136261u;
+            const uint32_t fields[]={d.base,d.palette,d.hx,d.hy,uint32_t(d.stride),uint32_t(d.x0),uint32_t(d.y0),uint32_t(d.x1),uint32_t(d.y1)};
+            for(uint32_t v:fields)hash=fnv(hash,v);
+            out[count++]=hash;
+            continue;
+        }
+        auto& h=hs[handle];
+        switch(w>>24){
+        case 0x01:h.source=w&0x3fffff;break;
+        case 0x05:handle=w&31;break;
+        case 0x06:cell=w&127;break;
+        case 0x07:h.stride=(h.stride&~1023u)|(w>>9&1023);h.lh=(h.lh&~511u)|(w&511);break;
+        case 0x08:h.wrap=(w>>18&3)!=0;h.w=(h.w&~511u)|(w>>9&511);h.h=(h.h&~511u)|(w&511);break;
+        case 0x15:case 0x16:case 0x18:case 0x19:T[(w>>24)-0x15]=sext(w&0x1ffff,17);break;
+        case 0x17:case 0x1a:T[(w>>24)-0x15]=sext(w&0xffffff,24);break;
+        case 0x1f:prim=w&15;break;
+        case 0x21:prim=0;break;
+        case 0x27:vfmt=w&7;break;
+        case 0x28:h.stride=(h.stride&1023u)|(w>>2&3)<<10;h.lh=(h.lh&511u)|(w&3)<<9;break;
+        case 0x29:h.w=(h.w&511u)|(w>>2&3)<<9;h.h=(h.h&511u)|(w&3)<<9;break;
+        case 0x2a:palette=w&0x3fffff;break;
+        case 0x2b:trx=sext(w&0x1ffff,17);break;
+        case 0x2c:tr_y=sext(w&0x1ffff,17);break;
+        case 0x22:case 0x23:case 0x1d:case 0x1e:case 0x24:case 0x25:return false;   // SAVE/RESTORE, CALL…: не ждём
+        default:break;
+        }
+    }
+    return true;
+}
+// Сжатая запись против прежней у тех же прямоугольников: те же вызовы рисования в том же порядке, у каждого —
+// те же точки экрана, тексели, адрес, шаг и палитра. Прежняя запись остаётся в dl_legacy для сверки с эталоном.
+static uint32_t words_hash(const uint32_t* w,unsigned n){uint32_t h=2166136261u;for(unsigned i=0;i<n;++i)h=fnv(h,w[i]);return h;}
+bool verify_compact(State& s,ObjectVideo& video){
+    s.verify_legacy_words=0;
+    unsigned n=0,m=0;const uint32_t* now=video.program_data(n);
+    const uint32_t now_hash=words_hash(now,n);const unsigned compact_words=video.words();
+    unsigned ca=0,cb=0;
+    if(!decode_draws(now,n,s.draws_compact,ca,2048)){ms_core->log("MS VERIFY COMPACT DECODE n=%u",n);return false;}
+    if(!video.rebuild(false)){video.rebuild(true);return true;}   // прежняя запись не поместилась в буфер
+    s.verify_legacy_list=video.words();
+    const uint32_t* old=video.program_data(m);std::memcpy(s.dl_legacy,old,m*4);s.verify_legacy_words=m;
+    video.rebuild(true);
+    unsigned k=0;const uint32_t* again=video.program_data(k);
+    if(k!=n||words_hash(again,k)!=now_hash||video.words()!=compact_words){ms_core->log("MS VERIFY COMPACT NOT RESTORED");return false;}
+    if(!decode_draws(s.dl_legacy,m,s.draws_legacy,cb,2048)){ms_core->log("MS VERIFY COMPACT DECODE m=%u",m);return false;}
+    if(ca!=cb){ms_core->log("MS VERIFY COMPACT DRAWS %u/%u",ca,cb);return false;}
+    for(unsigned i=0;i<ca;++i)if(s.draws_compact[i]!=s.draws_legacy[i]){
+        ms_core->log("MS VERIFY COMPACT DRAW %u of %u words=%u/%u",i,ca,n,m);return false;}
+    if(m>n)s.verify_saved+=m-n;
+    if(++s.verify_compact%600==0)ms_core->log("MS VERIFY COMPACT frames=%u words saved=%u",s.verify_compact,s.verify_saved);
+    return true;
+}
+// Картинка до cull(): у каждого пикселя — те же тексели с теми же палитрами в том же порядке (прямоугольники
+// обоих перед cull; cull у обоих — один код). Строка r прямоугольника — строка данных source + r*stride.
+bool same_picture(State& s,const VerifySpan* a,unsigned na,const VerifySpan* b,unsigned nb,unsigned& bad_x,unsigned& bad_y){
+    for(unsigned top=0;top<224;top+=16){
+        auto paint=[&](const VerifySpan* list,unsigned count,uint32_t* image){
+            std::memset(image,0,sizeof s.band_new);
+            for(unsigned k=0;k<count;++k){const auto& v=list[k];
+                const unsigned y0=v.y>top?v.y:top,y1=unsigned(v.y+v.height)<top+16?unsigned(v.y+v.height):top+16;
+                for(unsigned y=y0;y<y1;++y){
+                    const unsigned r=y-v.y,row=v.step==1?r:v.step==-1?v.height-1u-r:0u;
+                    uint32_t* line=image+(y-top)*320+v.x;
+                    for(unsigned c=0;c<v.width;++c){
+                        const uint32_t texel=v.source+row*v.stride+(v.mirror?v.width-1u-c:c);
+                        line[c]=(line[c]*0x01000193u)^(texel*0x9E3779B1u)^(v.palette*0x85EBCA6Bu)^0x27D4EB2Du;
+                    }
+                }
+            }
+        };
+        paint(a,na,s.band_new);
+        paint(b,nb,s.band_ref);
+        for(unsigned i=0;i<16*320;++i)if(s.band_new[i]!=s.band_ref[i]){bad_x=i%320;bad_y=top+i/320;return false;}
+    }
+    return true;
+}
+void verify_frame(State& s,const ObjectScene& scene,ObjectVideoIo io,ObjectReady ready,uint32_t hud){
+    if(ready!=ObjectReady::ready&&!(ready==ObjectReady::pending&&s.video.built()))return;
+    if(!verify_compact(s,s.video)){ms_error("VIDEO VERIFY COMPACT MISMATCH");return;}
+    const auto ref=s.ref_video.prepare(scene,s.assets,ms_video_object_zoom(),io,hud);
+    if(ref!=ready||s.ref_video.built()!=s.video.built()||!s.verify_legacy_words){++s.verify_skipped;return;}
+    // С эталоном сверяется прежняя запись тех же прямоугольников (со сжатой её сверил verify_compact).
+    unsigned m=0;
+    const uint32_t* a=s.dl_legacy;const unsigned n=s.verify_legacy_words;const uint32_t* b=s.ref_video.program_data(m);
+    unsigned at=0;while(at<n&&at<m&&a[at]==b[at])++at;
+    const bool same=n==m&&at==n&&s.video.spans()==s.ref_video.spans()&&s.video.culled()==s.ref_video.culled()&&
+                    s.verify_legacy_list==s.ref_video.words()&&s.video.pixels()==s.ref_video.pixels();
+    auto progress=[&](){
+        if(++s.verify_compared%600==0)ms_core->log("MS VERIFY compared=%u skipped=%u pictures=%u prog=%u",
+                                                   s.verify_compared,s.verify_skipped,s.verify_pictures,s.verify_prog);
+    };
+    if(same){progress();return;}
+    // Новый код дописал прямоугольники к предыдущим (joined) или взял строки с шагом (progressions):
+    // список другой. Тогда сверяется картинка до cull().
+    unsigned bad_x=0,bad_y=0;
+    const bool other=s.video.joined()||s.video.progressions();
+    if(other&&(s.video.verify_pressure||s.ref_video.verify_pressure)){++s.verify_skipped;return;}
+    if(other&&same_picture(s,s.verify_new,s.video.verify_count,s.verify_ref,s.ref_video.verify_count,bad_x,bad_y)){
+        ++s.verify_pictures;s.verify_prog+=s.video.progressions();progress();return;}
+    if(s.verify_logged++<4)
+        ms_core->log("MS VERIFY MISMATCH frame=%u words=%u/%u at=%u new=%08X ref=%08X spans=%u/%u culled=%u/%u pixels=%u/%u joined=%u prog=%u xy=%u/%u",
+            s.frames,n,m,at,at<n?a[at]:0u,at<m?b[at]:0u,s.video.spans(),s.ref_video.spans(),s.video.culled(),s.ref_video.culled(),
+            s.video.pixels(),s.ref_video.pixels(),s.video.joined(),s.video.progressions(),bad_x,bad_y);
+    ms_error("VIDEO VERIFY MISMATCH");
+}
+// Сжатые спрайты (только сверка в эмуляторе): та же сцена, у каждого третьего спрайта сжатие по x и y
+// уменьшено до значения, меняющегося от кадра к кадру. Отдельная пара ObjectVideo/эталон k21j (свои кэши),
+// картинка до cull() сравнивается по точкам, сжатая запись — с прежней (verify_compact).
+void verify_zoom(State& s,const ObjectScene& scene,ObjectVideoIo io,uint32_t hud){
+    if(!scene.count)return;
+    std::memcpy(&s.zoom_scene,&scene,sizeof scene);
+    // Сжатие держится 48 кадров: банки кусков, которые оно открывает, успевают загрузиться, и список строится.
+    const unsigned f=s.frames/48;
+    for(unsigned n=0;n<scene.count;++n){auto& p=s.zoom_scene.sprites[n];
+        if((n+f)%3)continue;
+        const unsigned zy=(f*37u+n*101u)&255u,zx=(f*5u+n*3u)&15u;
+        if(zy<p.zoom_y)p.zoom_y=uint8_t(zy);
+        if(zx<p.zoom_x)p.zoom_x=uint8_t(zx);
+    }
+    s.zoom_video.verify_spans=s.verify_new;s.zoom_ref.verify_spans=s.verify_ref;
+    const auto ready=s.zoom_video.prepare(s.zoom_scene,s.assets,ms_video_object_zoom(),io,hud);
+    // Пропуски видны в строке раз в 600 вызовов: кадр, где банки ещё грузятся и список не построен, не сверяется.
+    if(++s.zoom_calls%600==0)ms_core->log("MS VERIFY ZOOM calls=%u compared=%u skipped=%u notready=%u",s.zoom_calls,
+                                          s.zoom_compared,s.zoom_skipped,s.zoom_notready);
+    const bool listed=ready==ObjectReady::ready||(ready==ObjectReady::pending&&s.zoom_video.built());
+    if(!listed){++s.zoom_notready;return;}
+    if(!verify_compact(s,s.zoom_video)){ms_error("VIDEO VERIFY ZOOM COMPACT MISMATCH");return;}
+    const auto ref=s.zoom_ref.prepare(s.zoom_scene,s.assets,ms_video_object_zoom(),io,hud);
+    if(ref!=ready||s.zoom_ref.built()!=s.zoom_video.built()||s.zoom_video.verify_pressure||s.zoom_ref.verify_pressure){++s.zoom_skipped;return;}
+    unsigned bad_x=0,bad_y=0;
+    if(!same_picture(s,s.verify_new,s.zoom_video.verify_count,s.verify_ref,s.zoom_ref.verify_count,bad_x,bad_y)){
+        ms_core->log("MS VERIFY ZOOM MISMATCH frame=%u spans=%u/%u prog=%u xy=%u/%u",s.frames,s.zoom_video.spans(),
+                     s.zoom_ref.spans(),s.zoom_video.progressions(),bad_x,bad_y);
+        ms_error("VIDEO VERIFY ZOOM MISMATCH");return;
+    }
+    s.zoom_prog+=s.zoom_video.progressions();s.zoom_spans+=s.zoom_video.spans();s.zoom_ref_spans+=s.zoom_ref.spans();
+    s.zoom_words+=s.zoom_video.words();s.zoom_legacy_words+=s.zoom_ref.words();   // новый список / эталон k21j
+    if(++s.zoom_compared%300==0)ms_core->log("MS VERIFY ZOOM compared=%u skipped=%u prog=%u spans=%u/%u words=%u/%u",
+        s.zoom_compared,s.zoom_skipped,s.zoom_prog,s.zoom_spans,s.zoom_ref_spans,s.zoom_words,s.zoom_legacy_words);
+}
+#endif
+#ifdef MS_ZCOL_RECORD
+// Сборка-регистратор (idf.py -D MS_ZCOL_RECORD=1): видимые столбцы со сжатием, которых нет в каталоге ZCOL,
+// уходят в лог, каждый ключ один раз. «MS ZR n r x y p k m» — номер, ряды, сжатие x/y, фаза анимации,
+// первое слово ключа (сверка с ключом, посчитанным на ПК), маска слотов тайлов; затем до 4 слов тайлов
+// (SCB1 целиком) по слотам маски. Остальные слова — строки «MS ZC n» по 10. По ним k27/zcol_extend.py
+// печёт столбцы и дописывает их в каталог DAT.
+namespace zrec {
+constexpr unsigned slots=8192,frame_line_limit=12;
+uint32_t* seen=nullptr;
+unsigned count=0,frame_lines=0,dropped=0,serial=0,full=0;
+void miss(const mslug::ObjectSprite& s,unsigned phase,const mslug::ZoomColumnRecipe& r){
+    if(!seen)return;
+    const uint32_t tag=(r.key[0]^r.key[2])|1u;
+    unsigned i=(tag*2654435761u)>>19;
+    for(unsigned n=0;n<slots;++n,i=(i+1)&(slots-1)){
+        if(seen[i]==tag)return;
+        if(!seen[i])break;
+    }
+    if(count>=slots*7/8){++full;return;}
+    const uint8_t* zoom=ms_video_object_zoom();
+    uint32_t mask=0;
+    const unsigned height=(s.rows<=32?s.rows:32)*16;
+    for(unsigned line=0;line<height;++line)mask|=1u<<(mslug::zoom_column_sample(line,s.rows,s.zoom_y,zoom)>>4);
+    uint32_t words[32];unsigned n=0;
+    for(unsigned slot=0;slot<32;++slot)if(mask&(1u<<slot))words[n++]=s.tiles[slot];
+    const unsigned lines=1+(n>4?(n-4+9)/10:0);
+    // Не больше frame_line_limit строк за кадр: не записанный сейчас ключ не помечается и запишется позже.
+    if(frame_lines+lines>frame_line_limit){++dropped;return;}
+    seen[i]=tag;++count;frame_lines+=lines;
+    const unsigned id=serial++;
+    char text[128];int at=std::snprintf(text,sizeof text,"MS ZR %u r%u x%u y%u p%u k%08X m%08X",id,s.rows,s.zoom_x,s.zoom_y,
+                                        phase&7,unsigned(r.key[0]),unsigned(mask));
+    unsigned k=0;
+    for(;k<n&&k<4;++k)at+=std::snprintf(text+at,sizeof text-at," %08X",unsigned(words[k]));
+    ms_core->log("%s",text);
+    while(k<n){
+        at=std::snprintf(text,sizeof text,"MS ZC %u",id);
+        for(unsigned j=0;j<10&&k<n;++j,++k)at+=std::snprintf(text+at,sizeof text-at," %08X",unsigned(words[k]));
+        ms_core->log("%s",text);
+    }
+}
+}  // namespace zrec
+#endif
 uint32_t record_previous[mslug::ObjectVideo::diag_slots];
 bool record_has(const uint32_t* table,uint32_t key){
     unsigned i=((key-1)*2654435761u)>>21;
@@ -692,6 +1204,37 @@ void prefetch_scene_banks(State& s){
     ++s.next_scene_bank;
     ms_core->log("MS SCENE PLAN file=%08X accepted=%u/%u",file,s.next_scene_bank,ms_scene_bank_plan.count);
 }
+// ---- Level prefetch plan ----
+// level_plan_data.h (level_plan.py from MS_LEVEL_RECORD runs): per BIOS mode and mission, the banks a recorded
+// run first used at a camera X, sorted. Each shown frame the banks the plan gives for the next level_lead pixels
+// ahead of the camera are queued as captured hints — below this frame's demand, up to MS_CAPTURED_QUEUE at once,
+// reclaiming only banks not shown for ~2 s. Scene entries need 6–14 new banks at once; one frame of lookahead
+// loaded them while the frames waited 150–420 ms (emulator k23yp). The plan is used only with the DAT it was
+// recorded on (NGPU section CRC).
+#ifndef MS_LEVEL_LEAD
+#define MS_LEVEL_LEAD 160
+#endif
+bool level_plan_on=false;
+std::atomic<unsigned> level_queued{0},level_capacity{0};
+void prefetch_level_banks(State& s){
+    if(!level_plan_on||!s.retired_frames||!ms_audio_prefetch_ready())return;
+    const uint32_t position=ms_level_position.load(std::memory_order_relaxed),mode=position>>30;
+    if(mode!=1&&mode!=2)return;
+    const uint32_t group=((mode<<3)|((position>>27)&7))<<16,x=position&0xffff;
+    const uint32_t from=group|x,to=group|(x+MS_LEVEL_LEAD>0xffff?0xffffu:x+MS_LEVEL_LEAD);
+    const auto& e=level_plan_data::entries;
+    constexpr unsigned n=sizeof e/sizeof e[0];
+    unsigned lo=0,hi=n;
+    while(lo<hi){const unsigned m=(lo+hi)/2;if(e[m][0]<=from)lo=m+1;else hi=m;}
+    for(unsigned i=lo,looked=0;i<n&&e[i][0]<=to&&looked<32;++i,++looked){
+        PackedBank bank;uint32_t ramg;
+        const uint32_t key=e[i][1];
+        if(!ms_packed_bank(key,bank)||s.dma.resident(key,bank.bytes,ramg))continue;
+        // Already queued: acquire() finds it and answers pending, nothing new is queued.
+        if(!s.dma.prefetch_captured(key,bank.bytes)){level_capacity.fetch_add(1,std::memory_order_relaxed);return;}
+        level_queued.fetch_add(1,std::memory_order_relaxed);
+    }
+}
 void prefetch_demo_banks(State& s){
     if(!s.active_columns||!s.retired_frames||!ms_demo_bank_plan.count)return;
     const uint32_t cue=ms_demo_bank_cue.load(std::memory_order_acquire);
@@ -769,7 +1312,16 @@ void predict(const ObjectScene& scene){
     if(now-s.last_prediction_ms<32||!ms_audio_prefetch_ready())return;
     s.last_prediction_ms=now;
     SceneHints hints;
+    // Куски одного столбца и соседних столбцов лежат в одних банках, а resident() каждый раз берёт блокировку
+    // загрузчика (вызов прошивки): каждый банк проверяется один раз за проход. Подсказки те же — hints.add
+    // и так пропускает повтор банка.
+    uint32_t checked[64]{};
     auto queue=[&](const ObjectAssets::Range& range){
+        const uint32_t key=range.file+1;
+        for(unsigned n=0,i=((range.file>>9)*2654435761u)>>26;n<64;++n,i=(i+1)&63){
+            if(checked[i]==key)return;
+            if(!checked[i]){checked[i]=key;break;}
+        }
         uint32_t at=0;
         if(!s.dma.resident(range.file,range.bytes,at))hints.add(range.file,range.bytes);
     };
@@ -817,7 +1369,7 @@ void predict(const ObjectScene& scene){
             ZoomColumnRecipe recipe{};
             if(const auto* entry=s.video.find_column(sprite,phase,ms_video_object_zoom(),*s.active_columns,recipe)){
                 ObjectAssets::Range range;
-                if(!(entry->flags&ZoomColumnCatalog::transparent)&&s.active_columns->range(*entry,range))queue(range);
+                if(!(entry->flags()&ZoomColumnCatalog::transparent)&&s.active_columns->range(*entry,range))queue(range);
                 continue;
             }
         }
@@ -841,6 +1393,11 @@ bool ms_object_prepare(){
     void* p=ms_alloc(sizeof(State));if(!p){ms_error("OBJECT GPU MEMORY");return false;}
     state=new(p) State();state->mutex=ms_core->mutex_create();state->ramg_mutex=ms_core->mutex_create();
     state->video.diag_table(MS_GFX_RECORD);
+#ifdef MS_ZCOL_RECORD
+    zrec::seen=static_cast<uint32_t*>(ms_alloc(zrec::slots*4));
+    if(zrec::seen){std::memset(zrec::seen,0,zrec::slots*4);state->video.zcol_miss=zrec::miss;}
+    ms_core->log("MS ZR start table=%u",zrec::seen?zrec::slots:0u);
+#endif
     if(ms_hq_texture_at){
         void* memory=ms_alloc(sizeof(ColdStorage));
         if(!memory){ms_error("HQ MATERIAL CACHE MEMORY");return false;}
@@ -1031,6 +1588,9 @@ bool ms_object_open(){
     if(const auto* strips=ms_strip_index())if(strips->end()>bytes)bytes=strips->end();
     mslug::ObjectDmaIo dma_io{nullptr,lock,unlock,direct,wake,warm,packed_warm_page,direct_raw,direct_batch};
     if(MS_LINK_TRACE){dma_io.millis=now;dma_io.trace=dma_trace;}
+#if MS_LEVEL_RECORD
+    dma_io.loaded=record_load;
+#endif
     if(!s.dma.start(dma_io,bytes,loader_end,s.hq.info?hq_palette_at:ms_texture_end,32768)||
        !s.commands.start({nullptr,read,write,now,yield,alive})){ms_error("OBJECT GPU START");return false;}
     {
@@ -1044,6 +1604,13 @@ bool ms_object_open(){
         if(!s.dual_dl){ms_error("FT812 CORE 1.45+ REQUIRED");return false;}
     }
     if(!s.hq.info)bench_graphics();
+    if(!s.hq.info&&ms_usb_active())usb_start();
+    {
+        constexpr unsigned entries=sizeof level_plan_data::entries/sizeof level_plan_data::entries[0]-1;
+        level_plan_on=!s.hq.info&&entries&&level_plan_data::ngpu_crc==ms_sections[MS_HQ].crc;
+        ms_core->log("MS LEVEL PLAN %s: %u entries, lead %u px, plan NGPU %08X, DAT NGPU %08X",level_plan_on?"on":"off",
+                     entries,unsigned(MS_LEVEL_LEAD),unsigned(level_plan_data::ngpu_crc),unsigned(ms_sections[MS_HQ].crc));
+    }
     if(s.hq.info){
         s.started.store(true,std::memory_order_release);
         ms_core->log("MS HQ 640x480 xBRZ6/Lanczos PALETTED8 ARGB8888 direct RAM_G");
@@ -1068,7 +1635,7 @@ bool ms_object_open(){
         s.dma.hint(transition.files[transition.demo_count+s.start_cursor],transition.bank_bytes,1,true);
     for(unsigned i=0;i<recurring;++i)s.dma.hint(ms_scene_bank_plan.files[i],transition.bank_bytes,1,true);
     s.started.store(true,std::memory_order_release);
-    if(ms_boot_bank_count){ms_assets.wake();ms_core->log("MS OBJECT bootstrapBanks=%u bytes=%u",ms_boot_bank_count,32768*ms_boot_bank_count);}
+    if(ms_boot_bank_count){ms_assets.wake();usb_wake();ms_core->log("MS OBJECT bootstrapBanks=%u bytes=%u",ms_boot_bank_count,32768*ms_boot_bank_count);}
     ms_core->log("MS OBJECT metadata=%u bytes resident; banks=32768 Evo page=16384; native P8/4444; BL616 matrix/HUD; core0 DMA core1 render",s.assets.metadata_bytes());
     return true;
 }
@@ -1198,7 +1765,7 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
         return true;
     };
     if(!poll_swap())return false;
-    if(!s.hq.info){prefetch_demo_banks(s);prefetch_scene_banks(s);}
+    if(!s.hq.info){prefetch_level_banks(s);prefetch_demo_banks(s);prefetch_scene_banks(s);}
     // One immutable snapshot can wait on many banks. Keep its pins and let
     // the worker finish the batch before rebuilding spans and palettes.
     // Sample progress before preparation so a concurrent completion is visible.
@@ -1254,9 +1821,34 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
     mslug::ObjectVideoIo video_io{nullptr,source,palette,s.hq.info?16u:15u,s.active_columns,s.columns.opacity_count()?opacity:nullptr,false,s.hq.info?&s.hq:nullptr,cold_book,live_palette};
     video_io.build_while_loading=!s.hq.info&&!MS_GFX_RECORD;
     video_io.strips=ms_strip_index();video_io.hint=strip_hint;
+    if(!MS_GFX_RECORD)video_io.touch=touch_banks;
+#ifdef MS_VIDEO_VERIFY
+    s.video.verify_spans=s.verify_new;s.ref_video.verify_spans=s.verify_ref;
+#endif
+#ifdef MS_ZCOL_RECORD
+    zrec::frame_lines=0;
+#endif
     began=ms_cycles();auto ready=s.video.prepare(scene,s.assets,ms_video_object_zoom(),video_io,hud_at+s.bank*ObjectHud::bytes);
-    s.metrics.phases[6]+=ms_cycles()-began;
+    s.metrics.phases[6]+=ms_cycles()-began;FRAME_ADD(0,ms_cycles()-began);
+#ifdef MS_VIDEO_VERIFY
+    verify_frame(s,scene,video_io,ready,hud_at+s.bank*ObjectHud::bytes);
+    if(ready==ObjectReady::ready||(ready==ObjectReady::pending&&s.video.built()))verify_zoom(s,scene,video_io,hud_at+s.bank*ObjectHud::bytes);
+#endif
     render_pmu::end();
+    if((ready==ObjectReady::ready||ready==ObjectReady::pending)&&s.video.words()>s.dl_max_words){
+        s.dl_max_words=s.video.words();s.dl_max_spans=s.video.spans();s.video.word_mix(s.dl_max_mix);
+        s.dl_max_prog=s.video.progressions();s.dl_max_points=s.video.points();}
+    {const uint32_t now=ms_core->millis();
+        if(now-s.dl_max_log_ms>=5000){
+#ifdef MS_ZCOL_RECORD
+            ms_core->log("MS ZR stat keys=%u dropped=%u full=%u",zrec::count,zrec::dropped,zrec::full);
+#endif
+            s.dl_max_log_ms=now;const unsigned* m=s.dl_max_mix;
+            ms_core->log("MS DLMAX w=%u sp=%u s%u v%u p%u z%u o%u l%u m%u t%u h%u x%u g%u pt%u",s.dl_max_words,s.dl_max_spans,
+                         m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],s.dl_max_prog,s.dl_max_points);
+            s.dl_max_words=s.dl_max_spans=0;
+        }
+    }
     if(ready==ObjectReady::pending&&s.book_wait&&service_books(s)==ObjectReady::failed)return false;
     if(ready==ObjectReady::capacity){
         // Keep the current display and its RAM_G pins. This unpublished
@@ -1266,6 +1858,13 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
         if(!s.last_capacity_log_ms||now-s.last_capacity_log_ms>=1000){
             s.last_capacity_log_ms=now;
             ms_core->log("MS OBJECT capacity logic=%u spans=%u words=%u: %s",ms_frames.load(),s.video.spans(),s.video.words(),s.video.error());
+            const unsigned* m=s.video.first_mix();
+            ms_core->log("MS DLW need=%u/%u at=%u s%u v%u p%u z%u o%u l%u m%u t%u h%u x%u g%u pt%u",s.video.first_pass_words(),
+                         s.video.words(),s.video.first_over_at(),m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8],m[9],
+                         s.video.progressions(),s.video.points());
+            const unsigned* o=s.video.origins();unsigned c[4];s.video.shapes(c);
+            ms_core->log("MS DLC n%u pre%u hud%u cat%u zoom%u full%u shapes pt%u w1%u h1%u big%u",o[4],o[5],o[0],o[1],o[2],o[3],
+                         c[0],c[1],c[2],c[3]);
         }
         return true;
     }
@@ -1301,20 +1900,22 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
             if(s.frames!=s.retired_frames)ms_core->delay(1);
         }
         const uint32_t waited=ms_cycles()-began_swap;
-        s.metrics.phases[0]+=waited;
+        s.metrics.phases[0]+=waited;FRAME_ADD(1,waited);
         s.metrics.wait_cycles+=waited;
     }
     // Serialize actual HUD and palette writes with Evo DMA until the fence.
     // Cache hits can submit a display list while Evo fills another bank.
     const uint32_t fifo_queued=ms_core->millis();
+    GPU_MARK(t_command);
     CommandLock command(s);
+    FRAME_ADD(2,ms_cycles()-t_command);
     s.renderer_fifo_wait_ms+=ms_core->millis()-fifo_queued;
     {
         RamgLock ramg;
         began=ms_cycles();
         const bool hud_ready=s.hq.info||s.hud.update(s.commands,{&ramg,page,empty,begin_ramg_write},
             s.bank,hud_at+s.bank*ObjectHud::bytes,scene.fix,scene.bios_font,false);
-        s.metrics.phases[7]+=ms_cycles()-began-ramg.wait_cycles;
+        s.metrics.phases[7]+=ms_cycles()-began-ramg.wait_cycles;FRAME_ADD(3,ms_cycles()-began);
         if(!hud_ready){
             if(s.hud.pages_pending())return wait_for_sources();
             uint32_t rd=UINT32_MAX,wr=UINT32_MAX;
@@ -1326,15 +1927,21 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
         s.metrics.hud_bytes=s.hud.copied_bytes();
         const auto hud_wait=ramg.wait_cycles;
         began=ms_cycles();
+        {GPU_MARK(t_pal);
         if(s.palette_used&&!upload_palettes(s,{&ramg,palette_write})){
             ms_error("OBJECT PALETTE WRITE");return false;
         }
+        GPU_ADD(11,t_pal);}
         if(ramg.held){
             // Raw-only DATs can overlap the following DL with a direct DMA.
+            GPU_MARK(t_fence);
             if(!s.hq.info&&!s.commands.fence()){ms_error("OBJECT RAM_G FENCE");return false;}
+            GPU_ADD(16,t_fence);
             ramg.release();
         }
-        s.metrics.phases[2]+=ms_cycles()-began-(ramg.wait_cycles-hud_wait);
+        // В эмуляторе CCOUNT через блокирующий вызов бывает чуть меньше прежнего: отрицательное ожидание — ноль.
+        s.metrics.phases[2]+=ms_cycles()-began-(ramg.wait_cycles-hud_wait);FRAME_ADD(4,ms_cycles()-began);
+        FRAME_ADD(7,int32_t(ramg.wait_cycles)>0?ramg.wait_cycles:0u);
         s.metrics.uploaded=s.metrics.palette;
         // The producer lock also excludes external INFLATE. BL616 executes
         // the queued HUD, palettes and display list in order. LINE swap
@@ -1345,11 +1952,15 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
             unsigned bytes=0;
             const uint32_t* dl=s.video.hq_display_list(bytes);
             // HUD шлёт свои копии в RAM_G через очередь команд: они должны лечь до смены банков.
+            {GPU_MARK(t_fence);
             if(!s.hq.info&&!s.commands.fence()){ms_error("OBJECT HUD FENCE");return false;}
+            GPU_ADD(16,t_fence);}
             // Нативный список пишется целиком (~0,5 мс на 1250 слов через очередь окна FT_BURST вместо
             // ~5 мс через RAM_CMD и разбор BL616): без тени не важно, кто ещё менял банки RAM_DL.
+            GPU_MARK(t_dl);
             const bool written=dl&&(s.hq.info?s.palette_shadow.update_display_list({nullptr,write},s.bank,dl,bytes):
                                                write(nullptr,0x300000,dl,bytes/4));
+            GPU_ADD(31,t_dl);
             if(!written){ms_error("OBJECT RAM_DL WRITE");return false;}
             // poll_swap retired the previous list before this inactive-bank
             // update. Texture DMA can proceed while SLOT1 receives DL changes.
@@ -1357,7 +1968,7 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
             if(!write(nullptr,0x302054,&line,1)){ms_error("OBJECT RAM_DL SWAP");return false;}
             ++s.patched_lists;s.list_bytes+=bytes;s.list_patch_bytes+=s.hq.info?s.palette_shadow.bytes():bytes;
         }
-        s.metrics.phases[4]+=ms_cycles()-began;
+        s.metrics.phases[4]+=ms_cycles()-began;FRAME_ADD(5,ms_cycles()-began);
     }
     if(!ms_resume_canvas()){ms_error("OBJECT PARKED SWAP");return false;}
     if(s.retired_frames!=s.frames){
@@ -1372,7 +1983,7 @@ bool ms_object_frame(const mslug::ObjectScene& scene,bool retry){auto& s=*state;
     command.release();
     // Keep the snapshot pinned for prediction. SLOT1 can execute the new
     // display list and the DMA worker can fill banks while the CPU looks ahead.
-    began=ms_cycles();if(s.frames>=3)predict(scene);s.metrics.phases[3]+=ms_cycles()-began;
+    began=ms_cycles();if(s.frames>=3)predict(scene);s.metrics.phases[3]+=ms_cycles()-began;FRAME_ADD(6,ms_cycles()-began);
     if(ms_snapshot_done)ms_snapshot_done();
     s.bank=s.hq.info?(s.bank+1)%hq_palette_banks:(s.bank+1)%3;
     if(!s.reported_columns&&s.video.zoom_columns()){
@@ -1422,6 +2033,7 @@ void ms_object_log_packed_banks(bool log){
             state->book_reads.exchange(0,std::memory_order_relaxed),state->batched_records,state->batched_pages,state->book_wire_bytes);
         state->batched_records=state->batched_pages=state->book_wire_bytes=0;
     }
+    if(usb_loader.bench[0])say("%s",usb_loader.bench);
     const auto fences=state->commands.take_fence_stats();
     say("MS SLOT1 fences=%u commandWaitMs=%u maxCommandWaitMs=%u",
                  fences.calls,fences.wait_ms,fences.max_ms);
@@ -1439,6 +2051,25 @@ void ms_object_log_packed_banks(bool log){
     state->renderer_fifo_wait_ms=0;
 }
 bool ms_object_pending(){return state&&state->pending;}
+void ms_object_level_window(unsigned& queued,unsigned& capacity){
+    queued=level_queued.exchange(0,std::memory_order_relaxed);capacity=level_capacity.exchange(0,std::memory_order_relaxed);
+}
+bool ms_object_level_plan(){return level_plan_on;}
+void ms_object_composition(unsigned out[13]){if(state)state->dma.composition(out);else for(unsigned i=0;i<13;++i)out[i]=0;}
+void ms_object_evictions(unsigned out[8]){if(state)state->dma.evictions(out);else for(unsigned i=0;i<8;++i)out[i]=0;}
+void ms_object_usb_window(unsigned out[7]){
+    auto& u=usb_loader;
+    std::atomic<unsigned>* fields[7]={&u.banks,&u.raw,&u.wire,&u.ramg,&u.read_ms,&u.inflate_kcyc,&u.write_ms};
+    for(unsigned i=0;i<7;++i)out[i]=fields[i]->exchange(0,std::memory_order_relaxed);
+}
+void ms_object_usb_stop(){
+    auto& u=usb_loader;
+    u.running.store(false,std::memory_order_release);
+    if(u.reader_signal)ms_core->signal_give(u.reader_signal);
+    while(u.live.load(std::memory_order_acquire))ms_core->delay(1);
+    for(auto& s:u.slot){if(s.input)ms_core->free(s.input);s.input=nullptr;}
+    u.input_bytes=0;
+}
 MsObjectMetrics ms_object_metrics(){return state?state->metrics:MsObjectMetrics{};}
 void ms_object_phases(uint32_t* out){for(unsigned i=0;i<10;++i){out[i]=state?state->metrics.phases[i]:0;if(state)state->metrics.phases[i]=0;}}
 void ms_object_close(){if(state){state->started.store(false,std::memory_order_release);state->~State();ms_core->free(state);state=nullptr;}}

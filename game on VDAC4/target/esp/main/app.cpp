@@ -18,10 +18,15 @@ const zm_core_t* ms_core;
 std::atomic<bool> ms_running{false};
 std::atomic<bool> ms_log_verbose{true};
 std::atomic<uint32_t> ms_frames{0};
+std::atomic<uint32_t> ms_level_position{0};
 mslug::FileChannel ms_file;
 mslug::Vdac4AssetWorker ms_assets;
 MsSection ms_sections[MS_SECTION_LIMIT];
 unsigned ms_section_count;
+bool asset_read(void* context,uint32_t offset,uint8_t* out,unsigned bytes);
+#ifdef MS_AUDIO_CORRUPT_TEST
+bool corrupt_audio_read(void* context,uint32_t offset,uint8_t* out,unsigned bytes);
+#endif
 unsigned ms_packed_bank_count;
 uint32_t ms_hq_info_at,ms_hq_info_crc,ms_hq_texture_at;
 MsHqLayout ms_hq_layout{};
@@ -292,12 +297,9 @@ bool hot_open() {
     ms_core->log("MS HOT %u sectors (%u KiB) Evo pin %s",count,hot.bytes/1024,MS_HOT_PIN?"requested":"off");
     return true;
 }
-void game_task(void*) {
-    // The mixer task starts first (its stack is in PSRAM: ZM_TASK_STACK_PSRAM_FIRST).
-    if(code_ram_error) ms_error(code_ram_error);
-    else ms_audio_reserve();
-    // The firmware flash cache is smaller than all four code ELFs. The host
-    // uploads one ELF, waits for its relocation, then may evict its flash copy.
+// The firmware flash cache is smaller than all four code ELFs. The host
+// uploads one ELF, waits for its relocation, then may evict its flash copy.
+void load_modules() {
     while(ms_running.load()&&code_loaded.load()<code_modules) {
         unsigned next=code_requested.load(std::memory_order_acquire);
         if(next<code_modules) {
@@ -307,18 +309,56 @@ void game_task(void*) {
             code_requested.store(255,std::memory_order_release);
         } else ms_core->signal_wait(configured,10);
     }
+}
+// Модули MSCODE открываются в своей задаче со стеком во внутренней памяти (k28): module_open нового модуля
+// пишет его во флеш-кэш прошивки на стеке вызывающей задачи, а пока flash пишется, кэш выключен и стек в
+// PSRAM недоступен (плата 0.1.188: assert spi_flash_disable_interrupts_caches_and_other_cpu в zm-app, когда
+// модули k28 впервые клались в кэш). Задача кончается после последнего модуля, ядро снимает её само
+// (прошивка 0.1.152+); её внутренняя память возвращается до старта игры.
+std::atomic<bool> modules_finished{false};
+void module_task(void*) {
+    load_modules();
+    modules_finished.store(true,std::memory_order_release);
+}
+void game_task(void*) {
+    // The mixer task starts first (its stack is in PSRAM: ZM_TASK_STACK_PSRAM_FIRST).
+    if(code_ram_error) ms_error(code_ram_error);
+    else ms_audio_reserve();
+    modules_finished.store(false);
+    // Самый большой кусок внутренней памяти на плате ~7,5 КБ: стек пробуется от большего к меньшему.
+    static const unsigned module_stacks[]={7168,6144,4096};
+    unsigned module_stack=0;
+    for(unsigned bytes:module_stacks)
+        if(ms_core->task_start(module_task,nullptr,bytes,3,1)==ZM_OK){module_stack=bytes;break;}
+    if(module_stack){
+        ms_core->log("MS MODULES task stack %u bytes (internal)",module_stack);
+        while(ms_running.load()&&!modules_finished.load(std::memory_order_acquire))ms_core->signal_wait(configured,10);
+    }else{
+        // Без внутренней памяти: как раньше, на стеке этой задачи (годится, если модули уже в кэше).
+        ms_core->log("MS MODULES no internal stack, loading on the game task");
+        load_modules();
+    }
     while(ms_running.load() && !phase.load()) ms_core->signal_wait(configured,10);
     if(ms_running.load() && code_loaded.load()==code_modules && read_header() && hot_open()) {
+        // Optional: the same DAT on the ESP's USB drive. Here, not inside read_header (its 2 KiB header on the stack).
+        ms_usb_open(package_bytes);
         if(!ms_ft_attach()) ms_error("FT812 HANDOVER");
         else if(ms_gpu_prepare()) {
             // 32 блока: окно музыки IMA (16, при сдвиге старое и новое вместе — 24) и страницы эффектов.
             const unsigned input_blocks=ms_resident_sfx_bytes?32:128;
-            bool started=ms_assets.start(ms_core,package_bytes,{&ms_file,mslug::FileChannel::read_callback},input_blocks,0,{nullptr,ms_gpu_asset_step,ms_core0_rest_assets,MS_LINK_TRACE?ms_trace_idle:nullptr,ms_bank_wait_urgent});
+#ifdef MS_AUDIO_CORRUPT_TEST
+            const mslug::AssetReader asset_reader{&ms_file,corrupt_audio_read};
+#else
+            const mslug::AssetReader asset_reader{&ms_file,asset_read};
+#endif
+            // With the USB drive the worker reads it (data_read on its stack): 12 KiB in PSRAM instead of 4 KiB internal.
+            const uint32_t worker_stack=ms_usb_active()?12288u|ZM_TASK_STACK_PSRAM_FIRST:4096u;
+            bool started=ms_assets.start(ms_core,package_bytes,asset_reader,input_blocks,0,{nullptr,ms_gpu_asset_step,ms_core0_rest_assets,MS_LINK_TRACE?ms_trace_idle:nullptr,ms_bank_wait_urgent},worker_stack);
             if(!started) ms_error("ASSET WORKER MEMORY");
             else if(ms_logic_prepare()==ZM_OK && ms_game() && ms_running.load()) ms_error("GAME STOPPED");
         }
     }
-    ms_running.store(false);ms_file.cancel();ms_logic_join();ms_audio_join();ms_assets.stop();
+    ms_running.store(false);ms_file.cancel();ms_logic_join();ms_audio_join();ms_assets.stop();ms_object_usb_stop();ms_usb_close();
     ms_file.hot_map(nullptr,0,0);if(hot_index){ms_core->free(hot_index);hot_index=nullptr;}
     strip_index.close(ms_core->free);
     ms_modules_close();
@@ -358,7 +398,8 @@ int start(const zm_core_t* core) {
     if(core->link_media && core->link_media(0x31,0x31)!=ZM_OK) { ms_running=false;finished=true;ms_wram_release();return ZM_ERROR; }
     // Стек отрисовки — сразу в PSRAM, как у микшера и логики: после куска code_ram внутреннего ОЗУ на плате
     // 0.1.158 ~12 КБ, это запас прошивки (Wi-Fi, обмен с Evo, DMA). Flash ESP задача не пишет.
-    constexpr unsigned render_stack=6144;
+    // 12 KiB: with the USB drive this task also runs data_open/data_read (firmware code on our stack) while loading.
+    constexpr unsigned render_stack=12288;
     const int result=core->task_start(game_task,nullptr,render_stack|ZM_TASK_STACK_PSRAM_FIRST,3,1);
     if(result!=ZM_OK) {
         core->log("MS RENDER task start failed rc=%d stack=%u",result,render_stack);
@@ -440,13 +481,43 @@ bool ms_packed_bank(uint32_t file,mslug::PackedBank& bank) {
     return true;
 }
 void* ms_alloc(unsigned bytes) { return ms_core->alloc(bytes,ZM_MEM_PSRAM); }
+#ifdef MS_AUDIO_CORRUPT_TEST
+// Проверка в эмуляторе (idf.py -D MS_AUDIO_CORRUPT_TEST=1): после 3000 кадров логики каждое 25-е чтение кэша
+// блоков в звуковой области портит заголовок первого блока IMA в нём, как искажённый медиаблок линии Z80→ESP.
+// Каждое 4-е такое портит и следующее чтение того же блока: путь «тишина вместо блока».
+bool corrupt_audio_read(void* context,uint32_t offset,uint8_t* out,unsigned bytes){
+    if(!asset_read(context,offset,out,bytes))return false;
+    static unsigned reads=0,injected=0;static uint32_t sticky=UINT32_MAX;
+    const uint32_t from=ms_sections[MS_AUDIO].offset,to=from+ms_sections[MS_AUDIO].bytes;
+    if(offset<from||offset>=to||ms_frames.load()<3000)return true;
+    if(sticky!=UINT32_MAX&&sticky>=offset&&sticky+4<=offset+bytes){
+        out[sticky-offset+3]=0x5A;
+        ms_core->log("MS TEST corrupt again file=%08X",unsigned(sticky));
+        sticky=UINT32_MAX;return true;
+    }
+    if(++reads%25)return true;
+    const uint32_t first=from+((offset-from+1023)/1024)*1024;
+    if(first+4>offset+bytes)return true;
+    out[first-offset+3]=0x5A;
+    if(++injected%4==0)sticky=first;
+    ms_core->log("MS TEST corrupt file=%08X sticky=%u",unsigned(first),unsigned(sticky==first));
+    return true;
+}
+#endif
 bool ms_load_attack_page(unsigned page,uint8_t* destination){
     return page<(ms_attacks.count+15)/16&&
         ms_file.read(ms_attacks.offset+page*16384,destination,16384)&&
         crc32(destination,16384)==ms_attacks.checksum[page];
 }
 uint32_t ms_crc32(const uint8_t* data,unsigned bytes,uint32_t previous){return update_crc32(data,bytes,previous);}
-bool ms_read(uint32_t offset,void* out,unsigned bytes) { return ms_running.load()&&ms_file.read(offset,out,bytes); }
+// The USB drive's copy of the DAT first (when it is in use), else the Z80 program; a failed USB read falls back.
+bool ms_read(uint32_t offset,void* out,unsigned bytes) {
+    return ms_running.load()&&(ms_usb_read(offset,out,bytes)||ms_file.read(offset,out,bytes));
+}
+// Reader of the asset worker (sound and its other block reads): the USB drive, else the Z80 program.
+bool asset_read(void* context,uint32_t offset,uint8_t* out,unsigned bytes){
+    return ms_usb_read(offset,out,bytes)||mslug::FileChannel::read_callback(context,offset,out,bytes);
+}
 void ms_error(const char* message) {
     if(phase.load()==255 || !ms_running.load()) return;
     if(fault_claim.test_and_set(std::memory_order_acq_rel)) return;

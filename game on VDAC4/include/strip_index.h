@@ -66,6 +66,8 @@ public:
         rows_ = nullptr; order_ = nullptr; count_ = 0; payload_ = end_ = 0;
     }
     unsigned count() const { return count_; }
+    // The largest RAM_G size of a strip (its inflated stream).
+    unsigned max_bytes() const { unsigned m = 0; for (unsigned i = 0; i < count_; ++i) if (rows_[i].pages * 512u > m) m = rows_[i].pages * 512u; return m; }
     unsigned memory_bytes() const { return count_ * (sizeof(Entry) + 2); }
     // The strip of a background source: its first part index and part count must match.
     const Entry* find(unsigned first, unsigned parts) const {

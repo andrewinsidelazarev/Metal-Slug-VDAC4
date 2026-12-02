@@ -323,6 +323,13 @@ void AudioBank::reset_effect_cache(){
     for(unsigned i=0;i<cache_arenas&&cache_slots_<cache_entries;++i)
         if(arena_bytes_[i]%effect_page_bytes)add(i,arena_bytes_[i]/effect_page_bytes*effect_page_bytes);
 }
+// Страница эффекта с искажёнными байтами: её копия в аренах (и закреплённая) читается заново.
+void AudioBank::drop_effect_page(uint32_t page){
+    for(unsigned i=0;i<cache_slots_;++i){auto& e=entries_[i];if(e.valid&&e.offset==page)e.filled=0;}
+    const unsigned key=page/effect_page_bytes;
+    auto& tag=filled_pages_[key%cache_entries];
+    if(tag.load(std::memory_order_relaxed)==key+1)tag.store(0,std::memory_order_relaxed);
+}
 void AudioBank::effect_cache(unsigned arena,uint8_t* memory,unsigned bytes){
     if(arena<cache_arenas){arena_[arena]=memory;arena_bytes_[arena]=memory?bytes:0;}
     reset_effect_cache();
@@ -468,7 +475,23 @@ bool AudioBank::load_ima_effect(Voice& voice,ImaBlock& encoded,uint32_t offset,u
         }
         if(input)std::memcpy(encoded.data,input,ima_block_bytes);
         else if(!effect_read(voice,offset,encoded.data,ima_block_bytes))return false;
-        if(!ima_begin(encoded.cursor,encoded.data,channels))return fail("IMA EFFECT BLOCK HEADER");
+        if(!ima_begin(encoded.cursor,encoded.data,channels)){
+            // Блок пришёл искажённым: страницу эффекта заново с карты, один раз.
+            ++bad_blocks_;last_bad_file_=base_+offset;
+            const uint32_t page=offset&~(effect_page_bytes-1);
+            drop_effect_page(page);
+            if(forget_)forget_(base_+page,smaller(effect_page_bytes,bytes_-page));
+            if(!effect_read(voice,offset,encoded.data,ima_block_bytes))return false;
+            if(!ima_begin(encoded.cursor,encoded.data,channels)){
+                // Нулевой блок IMA — тишина: отсчёт 0, шаг 0, все полубайты 0.
+                ++silenced_blocks_;
+                std::memset(encoded.data,0,ima_block_bytes);
+                ima_begin(encoded.cursor,encoded.data,channels);
+                // Искажённая копия не остаётся в кэшах: следующее проигрывание прочтёт страницу заново.
+                drop_effect_page(page);
+                if(forget_)forget_(base_+page,smaller(effect_page_bytes,bytes_-page));
+            }
+        }
         encoded.offset=offset;
         effect_prof_.frames+=ima_frames(channels);++effect_prof_.blocks;
     }
@@ -577,7 +600,19 @@ bool AudioBank::decode_ima(){
         file_at_+=input_bytes_;
     }
     // Кадры блока раскодирует render() по месту смешения (ima_read).
-    if(!ima_begin(music_cursor_,input_+input_at_,music_.clip.channels))return fail("IMA BLOCK HEADER");
+    if(!ima_begin(music_cursor_,input_+input_at_,music_.clip.channels)){
+        // Блок пришёл искажённым: заново с карты, один раз; не вышло — блок тишины.
+        const uint32_t at=part.offset+file_at_-input_bytes_+input_at_;
+        ++bad_blocks_;last_bad_file_=base_+at;
+        if(forget_)forget_(base_+at,ima_block_bytes);
+        if(!read(at,input_+input_at_,ima_block_bytes))return false;
+        if(!ima_begin(music_cursor_,input_+input_at_,music_.clip.channels)){
+            ++silenced_blocks_;
+            std::memset(input_+input_at_,0,ima_block_bytes);
+            ima_begin(music_cursor_,input_+input_at_,music_.clip.channels);
+            if(forget_)forget_(base_+at,ima_block_bytes);
+        }
+    }
     music_block_at_=input_at_;
     input_at_+=ima_block_bytes;pcm_at_=0;pcm_count_=ima_frames(music_.clip.channels);
     return true;
