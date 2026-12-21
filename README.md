@@ -30,9 +30,12 @@
 
 ## Установка
 
-Файлы игры лежат на SD-карте в папке `/GAMES/VDAC4/Metal Slug/`:
-`_MSLUG.SPG`, `MSLUG.ELF`, `MSCODE0.ELF` … `MSCODE4.ELF`, `MSLUG.DAT`.
-Запуск — `_MSLUG.SPG` из Wild Commander.
+Все файлы игры — `_MSLUG.SPG`, `MSLUG.ELF`, `MSCODE0.ELF` … `MSCODE4.ELF`,
+`MSLUG.DAT` — кладутся в одну папку на SD-карте ZX Evolution, обычно
+`/GAMES/VDAC4/Metal Slug/`. Запуск — `_MSLUG.SPG` из Wild Commander: загрузчик
+берёт файлы из той папки, откуда запущен SPG, а если их там нет — из
+`/GAMES/VDAC4/Metal Slug/`. Если файлов нет нигде, на экране будет
+«NO MSLUG.ELF AND MSLUG.DAT NEXT TO THE SPG».
 
 Готовых файлов в репозитории нет: `MSLUG.DAT` и `MSCODE*.ELF` сделаны из ПЗУ
 игры, а оно принадлежит правообладателю. Их собирают из своего набора ПЗУ

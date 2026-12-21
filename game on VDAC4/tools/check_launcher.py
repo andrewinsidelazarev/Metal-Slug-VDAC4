@@ -25,7 +25,9 @@ def main():
         assert c.a==(0x30 if page==0xf7 else page);protected.append(c.a)
     initial=cpu('Uploaded',('AllUploaded',));initial.run();assert initial.pc==symbols['AllUploaded']
     assert bytes(initial.memory[symbols['ElfSpec']+1:symbols['ElfSpec']+11])==b'MSLUG.ELF\0'
-    order=list(map(int,re.search(r'^#define MS_MODULE_BOOT_ORDER ([0-9,]+)$',(ROOT/'include/module_order.h').read_text(),re.M)[1].split(',')))
+    order_h=(ROOT/'include/module_order.h').read_text()
+    order=list(map(int,re.search(r'^#define MS_MODULE_BOOT_ORDER ([0-9,]+)$',order_h,re.M)[1].split(',')))
+    cache_names=re.findall(r'"(M[0-9][A-Z2-7]{6}\.ELF)"',re.search(r'^#define MS_MODULE_CACHE_NAMES (.+)$',order_h,re.M)[1])
     for module in range(len(order)):
         c=cpu('Uploaded',('NextElf','ModulesUploaded','Proto_Send','WaitLong','SplashDraw'))
         c.set_memory_block(symbols['CodeModule'],bytes([module]));c.set_memory_block(symbols['AppStarted'],b'\x01')
@@ -44,9 +46,13 @@ def main():
             c.pc=int.from_bytes(c.memory[c.sp:c.sp+2],'little');c.sp+=2
         assert requests==3
         assert c.pc==symbols['ModulesUploaded' if module==len(order)-1 else 'NextElf']
-        expected=f'MSCODE{order[min(module+1,len(order)-1)]}.ELF'
-        for at in (symbols['ElfSpec']+1,symbols['Query']+9):
-            name=bytes(c.memory[at:at+12]).split(b'\0')[0].decode();assert name==expected,(module,name)
+        # ElfSpec — файл на карте (MSCODEn.ELF), Query+9 — имя модуля в кэше ESP (CodeCacheName).
+        # После последнего модуля имена не меняются: в Query+9 остаётся то, что положено выше.
+        last=module==len(order)-1
+        following=order[min(module+1,len(order)-1)]
+        query=f'MSCODE{following}.ELF' if last else cache_names[following]
+        for at,expected in ((symbols['ElfSpec']+1,f'MSCODE{following}.ELF'),(symbols['Query']+9,query)):
+            name=bytes(c.memory[at:at+12]).split(b'\0')[0].decode();assert name==expected,(module,name,expected)
     splash=json.loads((out/'splash.json').read_text())
     original_dl=(out/'splash.dl').read_bytes()
     for caption in ('LOADING MSLUG.ELF','LOADING MSCODE3.ELF','LINKING MSCODE3.ELF','LOADING MSLUG.DAT'):

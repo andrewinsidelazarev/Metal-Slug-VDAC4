@@ -21,8 +21,10 @@ Metal Slug (Neo Geo, 1996) на ZX Evolution с платой VDAC4 (ESP32-S3 и
 | `MSCODE0.ELF` … `MSCODE4.ELF` | модули с переведённым кодом игры | `tools/lift_cpp.py`, `tools/build_cpp_modules.py` |
 | `MSLUG.DAT` | графика и звук, подготовленные из ПЗУ | `tools/pack_assets.py`, `tools/add_strips.py` и др. |
 
-Все файлы лежат на карте в `/GAMES/VDAC4/Metal Slug/`, запуск — `_MSLUG.SPG`
-из Wild Commander.
+Все файлы лежат в одной папке на карте, обычно `/GAMES/VDAC4/Metal Slug/`, запуск —
+`_MSLUG.SPG` из Wild Commander. Загрузчик берёт файлы из папки, откуда запущен SPG
+(путь активной панели WC в странице `#F7`), иначе из `/GAMES/VDAC4/Metal Slug/`
+(`launcher/installed_path.asm`, проверка — `tools/check_game_folder.py`).
 
 Как это работает:
 
